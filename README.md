@@ -6,25 +6,25 @@
 
 [![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#下载与使用)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/outsider08717/Infinity-Music?label=Release)](../../releases)
+[![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/outsider08717/Infinity-Music/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/outsider08717/Infinity-Music?label=Release)](https://github.com/outsider08717/Infinity-Music/releases)
 
 一款复刻 macOS Apple Music 视觉与交互的桌面音乐客户端。界面干净、动效顺滑，支持网易云音乐账号，
 不登录也可以浏览、搜索和播放大部分内容。
 
 </div>
 
-![首页](docs/screenshots/home.png)
+![首页](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/home.png)
 
 ## 界面预览
 
 | 专辑页（封面主色主题） | 全屏歌词 |
 | --- | --- |
-| ![专辑页](docs/screenshots/album.png) | ![歌词页](docs/screenshots/lyrics.png) |
+| ![专辑页](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/album.png) | ![歌词页](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/lyrics.png) |
 
 | 搜索 | 中文界面 |
 | --- | --- |
-| ![搜索](docs/screenshots/search.png) | ![中文界面](docs/screenshots/home-zh.png) |
+| ![搜索](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/search.png) | ![中文界面](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/home-zh.png) |
 
 ---
 
@@ -92,7 +92,7 @@
 
 ### 1. 下载
 
-前往 [Releases](../../releases) 下载最新版本（当前 2.4.52）：
+前往 [Releases](https://github.com/outsider08717/Infinity-Music/releases) 下载最新版本（当前 2.4.52）：
 
 | 文件 | 说明 |
 | --- | --- |
@@ -223,4 +223,4 @@ Electron 运行时加上两套中文字体（完整字库）体积本身就比�
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/outsider08717/Infinity-Music/blob/main/LICENSE)
