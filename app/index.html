@@ -815,29 +815,71 @@ function trT(){const v=document.getElementById('lyv'),b=document.getElementById(
   document.addEventListener('pointercancel',end,true);
 })();
 
-/* ===== listen-record reporting: official /scrobble, one report per play, real seconds ===== */
-let SC={id:null,acc:0,last:0,open:false,done:false};
-const scTick=()=>{const n=performance.now();if(SC.open&&SC.last){SC.acc+=(n-SC.last)/1000}SC.last=n};
-const scUrl=(id,t)=>{const u=new URL(API+'/scrobble');u.searchParams.set('id',id);u.searchParams.set('sourceid',(SC.al||0));u.searchParams.set('time',t);u.searchParams.set('timestamp',Date.now());if(ck)u.searchParams.set('cookie',ck);return u.toString()};
-const scFlush=(min=30,keep=false)=>{try{
+/* ===== listen-record reporting: /scrobble/v1（桌面客户端 PLV/PLD）===== */
+/* 听歌时长按上报的 time 累加，播放次数按上报次数累加。
+   达到阈值（min(半首, 240s)）时以整首时长上报；切歌/结束/关闭时不足阈值但已听 >=30s 按实际时长上报。 */
+let SC={id:null,al:0,dur:0,name:'',artist:'',acc:0,last:0,open:false,reported:false};
+let SCQ=[],SCB=false;
+function scTick(){const n=performance.now();if(SC.open&&SC.last){SC.acc+=(n-SC.last)/1000}SC.last=n}
+function scTh(){const d=SC.dur;return d>0?Math.min(d/2,240):30}
+function scSend(rec,keep){
+  const p={id:rec.id,time:Math.max(1,Math.round(rec.time)),total:Math.max(1,Math.round(rec.dur||rec.time)),
+    sourceid:rec.al||0,source:'list',name:rec.name||'',artist:rec.artist||'',bitrate:320,level:'exhigh'};
+  const u=new URL(API+'/scrobble/v1');
+  Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
+  if(ck)u.searchParams.set('cookie',ck);
+  u.searchParams.set('_',Date.now());
+  return fetch(u,keep?{keepalive:true}:undefined).then(r=>r.json()).then(d=>{
+    if(d&&d.code===200){
+      for(const k of CACHE.keys())if(k.indexOf('/user/record')>=0)CACHE.delete(k);
+      return true;
+    }
+    return api('/scrobble',{id:p.id,sourceid:p.sourceid,time:p.time}).then(x=>!!(x&&x.code===200)).catch(()=>false);
+  }).catch(()=>false);
+}
+function scPump(){
+  if(SCB||!SCQ.length)return; SCB=true;
+  const rec=SCQ[0];
+  scSend(rec).then(ok=>{
+    if(ok){SCQ.shift();SCB=false;scPump();return}
+    if((rec.tries=(rec.tries||0)+1)<=3){setTimeout(()=>{SCB=false;scPump()},1500*rec.tries);return}
+    SCQ.shift();SCB=false;scPump();
+  });
+}
+function scReport(time,keep){
+  if(!SC.id||SC.reported)return;
+  SC.reported=true;
+  const rec={id:SC.id,al:SC.al,dur:SC.dur,name:SC.name,artist:SC.artist,time:time,tries:0};
+  if(keep)scSend(rec,true);
+  else{SCQ.push(rec);if(SCQ.length>8)SCQ.shift();scPump()}
+}
+function scStart(s){
+  SC.id=s.id;SC.al=s.al||0;SC.dur=(s.d||0)/1000;SC.name=s.name||'';SC.artist=s.ar||'';
+  SC.acc=0;SC.reported=false;SC.open=!A.paused;SC.last=performance.now();
+}
+function scFlush(min=30){
   scTick();SC.open=false;
-  const t=Math.floor(SC.acc),id=SC.id;
-  if(!id||SC.done||t<min)return;
-  SC.done=true;
-  if(keep)fetch(scUrl(id,t),{keepalive:true}).catch(()=>{});
-  else api('/scrobble',{id:id,sourceid:(SC.al||0),time:t,timestamp:Date.now()}).catch(()=>{});
-}catch(e){}};
-const scBind=()=>{const s=CUR;if(!s)return;if(SC.id!==s.id){scFlush();SC.id=s.id;SC.al=s.al||0;SC.acc=0;SC.done=false}SC.open=true;SC.last=performance.now()};
+  if(!SC.id||SC.reported)return;
+  if(SC.acc>=min)scReport(SC.acc,false);
+}
+function scBind(){
+  const s=CUR;if(!s)return;
+  if(SC.id!==s.id){scFlush(30);scStart(s)}
+  else if(SC.reported&&!A.paused&&A.currentTime<1.5){scStart(s)}
+  if(!SC.open){SC.open=true;SC.last=performance.now()}
+}
 A.addEventListener('play',scBind);
 A.addEventListener('playing',scBind);
 A.addEventListener('pause',()=>{scTick();SC.open=false;});
-A.addEventListener('ended',()=>{scTick();scFlush(5)});
-window.addEventListener('pagehide',()=>scFlush(5,true));
-window.addEventListener('beforeunload',()=>scFlush(5,true));
+A.addEventListener('ended',()=>{scTick();SC.open=false;if(!SC.reported&&SC.acc>=5)scReport(SC.acc,false)});
+window.addEventListener('pagehide',()=>{try{scTick();SC.open=false;if(!SC.reported&&SC.acc>=5)scReport(SC.acc,true)}catch(e){}});
+window.addEventListener('beforeunload',()=>{try{scTick();SC.open=false;if(!SC.reported&&SC.acc>=5)scReport(SC.acc,true)}catch(e){}});
 setInterval(()=>{try{
-  if(CUR&&SC.id!==CUR.id){scFlush();SC.id=CUR.id;SC.acc=0;SC.done=false;SC.open=!A.paused;SC.last=performance.now()}
-  else if(SC.done&&SC.acc>0&&A.currentTime<1&&!A.paused){SC.done=false;SC.acc=0;SC.open=true;SC.last=performance.now()}
-}catch(e){}},1500);
+  scTick();
+  if(CUR&&SC.id!==CUR.id){scFlush(30);scStart(CUR)}
+  else if(SC.id&&!SC.reported&&SC.open&&SC.acc>=scTh()){scReport(Math.max(SC.dur,SC.acc),false)}
+  else if(SC.reported&&!A.paused&&A.currentTime<1&&CUR&&SC.id===CUR.id){scStart(CUR)}
+}catch(e){}},1000);
 
 
 /* =====================================================
