@@ -26,6 +26,9 @@ const musicControls=(()=>{
   .mc-settings p,.mc-disk small{font-size:12.5px;opacity:.65;line-height:18px}
   .mc-settings p{margin-top:9px}
   .mc-seg{display:flex;position:relative;background:#78788021;border-radius:11px;padding:3px;margin-top:12px;isolation:isolate}
+  #mc-audio{display:grid;grid-template-columns:repeat(3,1fr)}
+  #mc-audio:before{display:none}
+  #mc-audio [aria-pressed=true]{background:var(--btn-bg);color:var(--btn-fg)}
   .mc-seg button{flex:1;min-width:0;border-radius:8px;height:31px;font-size:13px;font-weight:500}
   .mc-seg button[aria-pressed=true]{font-weight:650}
   .mc-seg button[aria-pressed=false]:hover,.mc-done:hover{background:#80808816}
@@ -114,14 +117,14 @@ const musicControls=(()=>{
     const {d,close}=modal('settings',tr('设置','Settings'),`
     <button class="mc-done">${tr('完成','Done')}</button>
     <section><h4>${ic('wave',20,2.1)}${audio}</h4>
-    ${segment('mc-audio',audio,[tr('标准','Standard'),tr('极高','High'),tr('无损','Lossless'),'Hi-Res'],QUALITY.indexOf(quality()))}
-    <p>${tr('下一首生效，实际音质取决于曲源和会员权限。','Applies to the next song. Availability varies by song and plan.')}</p></section>
+    ${segment('mc-audio',audio,[tr('标准','Standard'),tr('极高','High'),tr('无损','Lossless'),'Hi-Res',tr('较高','Higher'),tr('高清环绕声','Surround'),tr('沉浸环绕声','Immersive'),tr('杜比全景声','Dolby Atmos'),tr('超清母带','Master')],QUALITY.indexOf(quality()))}
+    <p>${tr('实际音质取决于曲源和会员权限。','Availability varies by song and plan.')}</p></section>
     <section><h4>${disk}${ttl}</h4>
     ${segment('mc-time',ttl,CACHE_TIMES.map(m=>m?m+tr(' 分钟',' min'):tr('关闭','Off')),CACHE_TIMES.indexOf(cacheMinutes))}
     <p>${tr('缓存歌单和搜索结果，减少重复加载。','Reuse playlists and search results for faster browsing.')}</p></section>
     <div class="mc-disk"><div>${tr('本地缓存','Local Cache')}<small aria-live="polite">…</small></div><button>${tr('清除缓存','Clear Cache')}</button></div>`);
     $('.mc-done',d).onclick=close;
-    useSegment(d,'#mc-audio',i=>localStorage.audioQuality=QUALITY[i]);
+    useSegment(d,'#mc-audio',i=>playbackQuality.select(QUALITY[i]));
     useSegment(d,'#mc-time',i=>{
       cacheMinutes=CACHE_TIMES[i];localStorage.cacheMinutes=cacheMinutes;
       if(!cacheMinutes)CACHE.clear();
