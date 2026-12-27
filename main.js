@@ -1,12 +1,47 @@
-const { app, BrowserWindow, shell, session, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, session, Menu, ipcMain, Tray } = require('electron');
 const path = require('path');
 
 // 改名 Infinity Music 后继续沿用旧版用户数据目录（music-apple-netease），已有登录状态不丢失
 try { app.setPath('userData', path.join(app.getPath('appData'), 'music-apple-netease')); } catch (e) {}
 
-let win;
+let win, tray, quitting = false;
+const appIcon = path.join(__dirname, 'app', 'icon.ico');
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => { if (win && win.isDestroyed()) return create(); if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+function showMain() {
+  if (!win || quitting || win.isDestroyed()) return;
+  win.setSkipTaskbar(false);
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+function ensureTray() {
+  if (tray && !tray.isDestroyed()) return true;
+  if (process.platform !== 'win32' || quitting) return false;
+  try {
+    tray = new Tray(appIcon);
+    tray.setToolTip('Infinity Music');
+    tray.on('click', showMain);
+    tray.on('right-click', () => {
+      const zh = app.getLocale().startsWith('zh');
+      tray.popUpContextMenu(Menu.buildFromTemplate([
+        { label: zh ? '打开 Infinity Music' : 'Show Infinity Music', click: showMain },
+        { type: 'separator' },
+        { label: zh ? '退出' : 'Quit', click: () => {
+          quitting = true;
+          // Use the existing close path so the last listening record can finish.
+          if (win && !win.isDestroyed()) win.close(); else app.quit();
+        } }
+      ]));
+    });
+    return true;
+  } catch {
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = null;
+    return false;
+  }
+}
+app.on('second-instance', showMain);
+app.on('before-quit', () => { quitting = true; });
 
 // ---- 内存优化：限制渲染进程数、关闭备用渲染进程、限制 V8 堆 ----
 app.commandLine.appendSwitch('renderer-process-limit', '1');
@@ -23,7 +58,7 @@ function create() {
     minWidth: 900, minHeight: 600,
     frame: false,                 // 无边框：左上角的红黄绿按钮由页面自己绘制
     title: 'Infinity Music', backgroundColor: '#ffffff',
-    icon: path.join(__dirname, 'app', 'icon.ico'),
+    icon: appIcon,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, spellcheck: false, backgroundThrottling: true,
@@ -32,9 +67,20 @@ function create() {
   });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
-  try { win.setIcon(path.join(__dirname, 'app', 'icon.ico')); } catch (e) {}
+  win.webContents.once('did-finish-load', ensureTray);
+  win.on('session-end', () => { quitting = true; });
+  win.on('close', e => {
+    if (quitting || !ensureTray()) return;
+    e.preventDefault();
+    win.setSkipTaskbar(true);
+    win.hide();
+  });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
-  win.on('closed', () => { if (dl && !dl.isDestroyed()) dl.close(); });
+  win.on('closed', () => {
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = null;
+    if (dl && !dl.isDestroyed()) dl.close();
+  });
 }
 
 
@@ -117,6 +163,13 @@ ipcMain.on('win', (e, a) => {
   if (a === 'min') win.minimize();
   else if (a === 'close') win.close();
   else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+});
+
+ipcMain.handle('http-cache', async (e, clear) => {
+  if (!win || win.isDestroyed() || e.sender !== win.webContents || e.senderFrame !== e.sender.mainFrame) return;
+  const ses = e.sender.session;
+  if (clear === true) await ses.clearCache();
+  return ses.getCacheSize();
 });
 
 
