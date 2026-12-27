@@ -16,6 +16,11 @@
 
 ![首页](https://github.com/outsider08717/Infinity-Music/blob/main/docs/screenshots/home.png)
 
+## [2.4.55 更新说明](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.4.55)
+
+- **单曲播放次数**　View Credits 优先查询当前账号的单曲累计次数。歌曲未上榜时也能查询，无法确认时显示「—」。
+- **听歌记录同步**　改为按实际播放进度计时，修复听到一半就上报整首时长的问题。提交时检查回执，断线后自动重试。
+
 ## 界面预览
 
 | 专辑页（封面主色主题） | 全屏歌词 |
@@ -55,7 +60,7 @@
 - **我的听歌排行（My Listening Chart）**：侧边栏独立入口；显示每首歌的真实播放次数；
   支持「每周 / 全部时间」切换；封面与页面背景自动取该榜单第 1 名歌曲的专辑。
 - **登录**：左下角头像 → 使用网易云音乐 App 扫码。登录状态保存在本机。
-- 支持收藏 / 取消收藏、添加到歌单、下一首播放、分享、查看歌曲信息（Credits，含播放次数）。
+- 支持收藏 / 取消收藏、添加到歌单、下一首播放、分享、查看歌曲信息（Credits，含播放次数）。打开时按歌曲 ID 查询当前账号的累计播放次数，缺失时查全部时间听歌排行。两处都没有可靠数据时显示「—」。
 
 ### 播放器
 
@@ -64,7 +69,7 @@
 - **播放队列**：History + Playing Next，支持点击切歌、清空历史。
 - **音频频谱**：播放条上的 5 段频谱随音乐律动，暂停后自动停止动画。
 - 播放器封面悬停展开，点击进入全屏歌词页。
-- **播放记录同步**：达到收听阈值后自动向网易云上报整首时长与播放次数，同步更新「听歌排行」与听歌时长；切歌 / 退出时按实际时长补报，失败自动重试。
+- **播放记录同步**：登录后，每轮实际收听满 5 秒，在播完、切歌、单曲循环换轮或退出时上报实际收听秒数。暂停、缓冲和拖动跳过的部分不计时。听歌排行与累计时长以网易云的统计为准。
 
 ### 歌词
 
@@ -93,15 +98,15 @@
 
 ### 1. 下载
 
-前往 [Releases](https://github.com/outsider08717/Infinity-Music/releases) 下载最新版本（当前 2.4.53）：
+前往 [Releases](https://github.com/outsider08717/Infinity-Music/releases/latest) 下载最新版本（当前 2.4.55）。
 
 | 文件 | 说明 |
 | --- | --- |
-| **Infinity-Music-2.4.53-Portable.exe** | 免安装便携版，双击运行 |
-| **Infinity-Music-2.4.53-Setup.exe** | 安装版，可选安装目录，自动创建桌面 / 开始菜单快捷方式 |
+| **Infinity-Music-2.4.55-Portable.exe** | 免安装便携版，双击运行 |
+| **Infinity-Music-2.4.55-Setup.exe** | 安装版，可选安装目录，自动创建桌面 / 开始菜单快捷方式 |
 
 > 运行要求：Windows 10 / 11 x64，需要联网。
-> 应用运行在 2.4.52 及更早版本的登录状态会被保留（用户数据仍保存在 `Music` 目录下）。
+> 升级前请先完全退出旧版。新版沿用原有登录状态和设置。
 
 ### 2. 登录（可选）
 
@@ -177,6 +182,7 @@ npm run dist
 ├─ preload-desk.js          桌面歌词窗口预加载脚本
 ├─ app/
 │  ├─ index.html            单文件应用（界面 + 逻辑，内嵌 CSS/JS）
+│  ├─ listen.cjs            听歌记录提交与回执检查
 │  ├─ desklyrics.html       桌面歌词页面
 │  ├─ icon.ico / icon.png   应用图标
 │  └─ fonts/                中文字体（HarmonyOS Sans SC / MiSans）
@@ -192,7 +198,7 @@ npm run dist
 - **Electron 33** + 原生 JavaScript 单文件 SPA（无框架、无打包步骤，改完即生效）
 - 音乐数据来自网易云音乐 API（[NeteaseCloudMusicApi Enhanced](https://github.com/outsider08717/api-enhanced)
   的第三方部署地址 `https://neteaseapienhanced.onrender.com`）
-- 登录凭证与配置仅保存在本机，不会上传到任何第三方服务器
+- 登录状态与设置保存在本机。使用登录功能时，应用会将必要的登录凭证发送给上述 API 服务，以便查询和同步账号数据。
 
 ## 常见问题
 

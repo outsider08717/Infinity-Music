@@ -6,7 +6,7 @@ try { app.setPath('userData', path.join(app.getPath('appData'), 'music-apple-net
 
 let win;
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', () => { if (win && win.isDestroyed()) return create(); if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 // ---- 内存优化：限制渲染进程数、关闭备用渲染进程、限制 V8 堆 ----
 app.commandLine.appendSwitch('renderer-process-limit', '1');
@@ -122,6 +122,18 @@ ipcMain.on('win', (e, a) => {
 
 // ---- 启动即预热网易云 API（Render 免费实例冷启动约 30-60s）----
 const API_HOST = 'https://neteaseapienhanced.onrender.com';
+let pendingPlays = 0;
+ipcMain.handle('listen', async (e, rec, ck) => {
+  if (!win || win.isDestroyed() || e.sender !== win.webContents || e.senderFrame !== e.sender.mainFrame) return false;
+  pendingPlays++;
+  try {
+    return await require('./app/listen.cjs')(API_HOST, rec, ck);
+  } catch {
+    return false;
+  } finally {
+    if (!--pendingPlays && win.isDestroyed()) app.quit();
+  }
+});
 let warmBusy = false;
 function warmApi(label) {
   if (warmBusy) return;
@@ -161,4 +173,8 @@ app.whenReady().then(() => {
   create();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) create(); });
 });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => {
+  if (!pendingPlays) return app.quit();
+  // 窗口立即关闭，仅为正在提交的记录保留一个有上限的发送时间。
+  setTimeout(() => { if (!BrowserWindow.getAllWindows().length) app.quit(); }, 4000).unref();
+});
