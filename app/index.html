@@ -193,13 +193,16 @@ img{pointer-events:auto}
 .edit-list:hover{background:color-mix(in srgb,var(--c-fg) 23%,transparent)}
 .edit-list[aria-pressed=true]{background:var(--btn-bg);color:var(--btn-fg)}
 @media(max-width:968px){.alb.editable{gap:10px}.alb.editable .bp{min-width:0;padding:0 9px;flex:1 1 144px}}
-</style><link rel="stylesheet" href="fonts/misans/misans.css"><link rel="stylesheet" href="fonts/hmos/hmos.css"></head><body>
+</style><link rel="stylesheet" href="fonts/misans/misans.css"><link rel="stylesheet" href="fonts/hmos/hmos.css"><link rel="stylesheet" href="im.css"></head><body>
 <div id="app">
 <aside id="sb"><div id="sbtop"><i class="tl" id="t_c" style="left:20px;background:#ff5f57"><svg viewBox="0 0 10 10"><path d="M3.2 3.2l3.6 3.6M6.8 3.2L3.2 6.8"/></svg></i><i class="tl" id="t_m" style="left:46px;background:#febc2e"><svg viewBox="0 0 10 10"><path d="M2.8 5h4.4"/></svg></i><i class="tl" id="t_x" style="left:72px;background:#28c840"><svg viewBox="0 0 10 10"><path d="M2.8 5h4.4M5 2.8v4.4"/></svg></i></div><nav id="nav"></nav><div id="user"></div></aside>
 <main id="main"><div id="tb"><button class="tbb" id="tbk" onclick="back()"></button><div class="tbb" id="tbp"><button id="tsh" onclick="shareCur()"></button><button id="tmo" onclick="pageMenu(event)"></button></div><label class="tbb" id="tbs"><span id="tsi"></span><input id="tq" placeholder="Search" autocomplete="off" oninput="onQ(this.value)"></label></div><div id="view"></div></main>
-<div id="bar"><div class="bcn"><button id="bsh" class="g" onclick="shufQ()"></button><button id="bpv" onclick="prv()"></button><button id="bpp" onclick="tg()"></button><button id="bnx" onclick="pk(qi+1)"></button><button id="brp" class="g" onclick="rptT()"></button></div><div class="bm"><div id="bcov"><img id="bi"><span id="bexp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 5.2h5.2v5.2"/><path d="M18.8 5.2 11.6 12.4"/><path d="M10.4 18.8H5.2v-5.2"/><path d="M5.2 18.8l7.2-7.2"/></svg></span></div><div class="bt"><b id="bt1">Not Playing</b><span id="bt2"></span></div><div id="bpr"><i></i></div><div id="btime"><b id=tcur>0:00</b><i>/</i><b id=ttot>0:00</b></div></div><div class="brt"><button id="bll"></button><button id="bmn" onclick="barMenu(event)"></button><button id="bly" onclick="lyT()"></button><button id="bqu" onclick="qT()"></button><button id="bvl" onclick="volT(event)"></button></div></div>
+<div id="bar"><div class="bcn"><button id="bsh" class="g" onclick="shufQ()"></button><button id="bpv" onclick="prv()"></button><button id="bpp" onclick="tg()"></button><button id="bnx" onclick="pk(qi+1)"></button><button id="brp" class="g" onclick="rptT()"></button></div><div class="bm"><div id="bcov"><img id="bi"><span id="bexp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 5.2h5.2v5.2"/><path d="M18.8 5.2 11.6 12.4"/><path d="M10.4 18.8H5.2v-5.2"/><path d="M5.2 18.8l7.2-7.2"/></svg></span></div><div class="bt"><b id="bt1">Not Playing</b><span id="bt2"></span></div><div id="bpr"><i></i></div><div id="btime"><b id=tcur>0:00</b><i>/</i><b id=ttot>0:00</b></div></div><div class="brt"><button id="quality" aria-label="播放音质">音质</button><button id="bll"></button><button id="bmn" onclick="barMenu(event)"></button><button id="bly" onclick="lyT()"></button><button id="bqu" onclick="qT()"></button><button id="bvl" onclick="volT(event)"></button></div></div>
 <div id="vol"><span id="vi"></span><div class="sl" id="vsl"><i></i></div></div>
-<div id="lyv"><div class="lvb" id="lb0"></div><div class="lvb" id="lb1"></div><div class="lvc"><div class="lvl"><img id="lvi"><b id="lvt"></b><span id="lva"></span></div><div id="lvr"></div></div></div>
+<div id="lyv">
+<button id="stageExit" title="收起歌词" onclick="lyT()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m4 8 8 8 8-8"/></svg></button>
+<button id="stageToggle" title="歌词外观" aria-controls="stagePanel" aria-expanded="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+<div id="stagePanel" hidden></div><div class="lvb" id="lb0"></div><div class="lvb" id="lb1"></div><div class="lvc"><div class="lvl"><img id="lvi"><b id="lvt"></b><span id="lva"></span><small id="stageAlbum"></small></div><div id="lvr"></div></div></div>
 <div id="qp"></div><div id="mnu"></div><div id="shd" onclick="if(event.target==this)shc()"></div><div id="toast"></div>
 </div>
 <script>
@@ -211,7 +214,7 @@ const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(
 const YR=m=>m?new Date(m).getFullYear():'',shuffle=a=>[...a].sort(()=>Math.random()-.5);
 let col;function byName(a,b){return (col??=new Intl.Collator('zh-CN')).compare(a.name,b.name)}
 const MUT=/^\/(like|login|playlist\/tracks|artist\/sub|album\/sub|scrobble)/;
-const CACHE_TIMES=[0,1,3,10],QUALITY=['standard','exhigh','lossless','hires'];
+const CACHE_TIMES=[0,1,3,10],QUALITY=['standard','exhigh','lossless','hires','higher','jyeffect','sky','dolby','jymaster'];
 let cacheMinutes=CACHE_TIMES.includes(Number(localStorage.cacheMinutes))?Number(localStorage.cacheMinutes):3;
 const quality=()=>QUALITY.includes(localStorage.audioQuality)?localStorage.audioQuality:'exhigh';
 const INFLIGHT=new Map();function api(p,o={},project){const NC=o.__nc;if(NC)delete o.__nc;const u=new URL(API+p);Object.entries(o).forEach(([k,v])=>u.searchParams.set(k,v));if(ck)u.searchParams.set('cookie',ck);const key=u.toString(),m=MUT.test(p);if(!m&&!NC){const c=CACHE.get(key);if(c){if(Date.now()-c.t<cacheMinutes*60000)return Promise.resolve(c.d);CACHE.delete(key)}}else CACHE.clear();if(!m&&!NC&&INFLIGHT.has(key))return INFLIGHT.get(key);u.searchParams.set('timestamp',Date.now());const pr=fetch(u).then(r=>r.json()).then(d=>{if(project)d=project(d);if(cacheMinutes&&!m&&!NC&&INFLIGHT.get(key)===pr){CACHE.set(key,{t:Date.now(),d});if(CACHE.size>240)CACHE.delete(CACHE.keys().next().value)}return d}).catch(()=>({}));if(!m&&!NC){INFLIGHT.set(key,pr);pr.then(()=>{if(INFLIGHT.get(key)===pr)INFLIGHT.delete(key)})}return pr}
@@ -629,9 +632,9 @@ async function boot(){const cachedUid=me?.userId;const a=await api('/user/accoun
 /* ---------- player ---------- */
 const pl=(k,i)=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=LS[k];QN=k=='s'?'Songs':(k[0]=='p'&&PLC.name)||'';pk(i)};
 const shufK=k=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=shuffle(LS[k]||[]);pk(0)};
-async function pk(i){if(!Q.length)return;qi=(i+Q.length)%Q.length;const s=Q[qi],source=scList;if(CUR&&CUR.id!==s.id&&(!HIS.length||HIS[HIS.length-1].id!==CUR.id)){HIS.push(CUR);if(HIS.length>30)HIS.shift()}CUR=s;ui(s);const level=quality();let u=(await api('/song/url/v1',{id:s.id,level})).data?.[0]?.url;if(!u&&Q[qi]===s&&(level==='lossless'||level==='hires'))u=(await api('/song/url/v1',{id:s.id,level:'exhigh'})).data?.[0]?.url;if(Q[qi]!==s)return;if(!u)return toast('无法播放：可能需要 VIP 或重新登录');scLoad(s,source);A.src=u.replace('http:','https:');A.play()}
+async function pk(i){if(!Q.length)return;qi=(i+Q.length)%Q.length;const s=Q[qi],source=scList;if(CUR&&CUR.id!==s.id&&(!HIS.length||HIS[HIS.length-1].id!==CUR.id)){HIS.push(CUR);if(HIS.length>30)HIS.shift()}CUR=s;ui(s);return playbackQuality.load(s,source)}
 const tg=()=>{if(A.src)A.paused?A.play():A.pause();else if(Q.length)pk(qi)};const prv=()=>{A.currentTime>3?scSeek(0):pk(qi-1)};
-function ui(s){$('#bi').src=img(s.pic,100);$('#bt1').innerHTML=esc(s.name)+(likes.has(s.id)?`<span style="color:#f5b301;display:flex">${ic('star',11)}</span>`:'');$('#bt2').textContent=s.ar+(s.aln?' — '+s.aln:'');$('#lvi').src=img(s.pic,700);$('#lvt').textContent=s.name;$('#lva').textContent=s.ar;
+function ui(s){$('#bi').src=img(s.pic,100);$('#bt1').innerHTML=esc(s.name)+(likes.has(s.id)?`<span style="color:#f5b301;display:flex">${ic('star',11)}</span>`:'');$('#bt2').textContent=s.ar+(s.aln?' — '+s.aln:'');$('#lvi').src=img(s.pic,700);$('#lvt').textContent=s.name;$('#lva').textContent=s.ar;$('#stageAlbum').textContent=s.aln||'';
 pix(s.pic).then(d=>{if(!d||Q[qi]!==s)return;const b=bands(d);lvBg(`linear-gradient(160deg,${fit(b[0],120)} 0%,${fit(b[1],90)} 55%,${fit(b[2],56)} 100%)`)});markNow();if(LYO&&LSID!==s.id){LSID=s.id;lyLoad()}if($('#qp').classList.contains('on'))qLoad();
 if(navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:s.ar,artwork:[{src:img(s.pic,512)}]})}
 function markNow(){const s=Q[qi];$$('.tr[data-id]').forEach(e=>e.classList.toggle('now',!!s&&e.dataset.id==s.id))}
@@ -644,10 +647,10 @@ async function togLike(s){if(!ck)return login();const on=!likes.has(s.id);on?lik
 let SHF=false,RM=1;function shufQ(){SHF=!SHF;$('#bsh').classList.toggle('on',SHF);$('#bsh').classList.toggle('g',!SHF);if(SHF&&Q.length>1){const c=Q[qi];Q=[c,...shuffle(Q.filter((_,i)=>i!=qi))];qi=0;if($('#qp').classList.contains('on'))qLoad()}}
 function rptT(){RM=(RM+1)%3;RA=RM>0;A.loop=RM==2;const b=$('#brp');b.classList.toggle('on',RM>0);b.classList.toggle('g',RM==0);b.innerHTML=ic('rep',18,2)+(RM==2?'<sup style="position:absolute;font:700 8px/1 sans-serif;top:6px;right:5px">1</sup>':'');toast(['循环关闭','列表循环','单曲循环'][RM])}
 /* lyrics */
-let LYO=false,LY=[],LI=-1,LSID=null,TRM={};
-function lyT(){LYO=!LYO;$('#lyv').classList.toggle('on',LYO);$('#app').classList.toggle('lyon',LYO);$('#bly').classList.toggle('on',LYO);$('#bly').innerHTML=ic(LYO?'quote':'quoteO',20);if(LYO){lyStar();if(Q[qi]){LSID=Q[qi].id;lyLoad()}else $('#lvr').innerHTML='<div class=ll2 style="--b:0px;filter:none">未在播放</div>'}}
-async function lyLoad(){const s=Q[qi],l=$('#lvr');if(!s)return;l.innerHTML='';LY=[];LI=-1;const d=await api('/lyric',{id:s.id});if(Q[qi]!==s||!LYO)return;TRM={};(d.tlyric?.lyric||'').split('\n').forEach(r=>{const m=r.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);if(m&&m[3].trim())TRM[Math.round(+m[1]*60+ +m[2])]=m[3].trim()});(d.lrc?.lyric||'').split('\n').forEach(r=>{const m=r.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);if(m&&m[3].trim()){const tt=+m[1]*60+ +m[2];LY.push({t:tt,x:m[3].trim(),y:TRM[Math.round(tt)]||''})}});l.innerHTML=LY.length?LY.map(r=>`<div class=ll2 onclick="lySeek(${r.t})">${esc(r.x)}${r.y?`<span class=ltr>${esc(r.y)}</span>`:''}</div>`).join(''):'<div class=ll2 style="--b:0px;color:rgba(255,255,255,.7);filter:none">暂无歌词</div>';l.scrollTop=0;lyTick(1)}
-function lyTick(f){if(!LYO||!LY.length)return;let i=-1;while(i+1<LY.length&&LY[i+1].t<=A.currentTime)i++;if(i==LI&&!f)return;const o=LI;LI=i;const l=$('#lvr'),ch=l.children,lo=Math.max(0,Math.min(o<0?0:o,i)-9),hi=Math.min(ch.length-1,Math.max(o,i)+9);for(let k=lo;k<=hi;k++){const e=ch[k];if(!e)continue;const d=Math.abs(k-i);e.classList.toggle('cur',k==i);e.style.setProperty('--b',(k==i?0:Math.min(2.4+d*1.3,7))+'px');e.style.transitionDelay=(k==i?0:Math.min(d,5)*26)+'ms'}const e=ch[Math.max(i,0)];if(!window.__lyscrub&&e){window.__lyprog=Date.now();lyGlide(l,e.offsetTop-l.clientHeight*.34)}}
+let LYO=false,LY=[],LI=-1,LSID=null;
+function lyT(){stage.close();LYO=!LYO;$('#lyv').classList.toggle('on',LYO);$('#app').classList.toggle('lyon',LYO);$('#bly').classList.toggle('on',LYO);$('#bly').innerHTML=ic(LYO?'quote':'quoteO',20);if(LYO){lyStar();if(Q[qi]){LSID=Q[qi].id;lyLoad()}else $('#lvr').innerHTML='<div class=ll2 style="--b:0px;filter:none">未在播放</div>'}}
+async function lyLoad(){const s=Q[qi],l=$('#lvr');if(!s)return;l.innerHTML='';LY=[];LI=-1;const d=await api('/lyric',{id:s.id});if(Q[qi]!==s||!LYO)return;LY=lyricRows(d);l.innerHTML=LY.length?LY.map(r=>`<div class=ll2 onclick="lySeek(${r.t})">${esc(r.x)}${r.roman?`<span class=roman>${esc(r.roman)}</span>`:""}${r.y?`<span class=ltr>${esc(r.y)}</span>`:''}</div>`).join(''):'<div class=ll2 style="--b:0px;color:rgba(255,255,255,.7);filter:none">暂无歌词</div>';l.scrollTop=0;lyTick(1)}
+function lyTick(f){if(!LYO||!LY.length)return;let i=-1;while(i+1<LY.length&&LY[i+1].t<=A.currentTime)i++;if(i==LI&&!f)return;const o=LI;LI=i;const l=$('#lvr'),ch=l.children,lo=Math.max(0,Math.min(o<0?0:o,i)-9),hi=Math.min(ch.length-1,Math.max(o,i)+9);for(let k=lo;k<=hi;k++){const e=ch[k];if(!e)continue;const d=Math.abs(k-i);e.style.setProperty('--angle',Math.max(-12,Math.min(12,(k-i)*5))+'deg');e.classList.toggle('cur',k==i);e.style.setProperty('--b',(k==i?0:Math.min(2.4+d*1.3,7))+'px');e.style.transitionDelay=(k==i?0:Math.min(d,5)*26)+'ms'}const e=ch[Math.max(i,0)];if(!window.__lyscrub&&e){window.__lyprog=Date.now();lyGlide(l,e.offsetTop-($('#lyv').dataset.style==='arc'?(l.clientHeight-e.offsetHeight)/2:l.clientHeight*.34))}}
 A.addEventListener('timeupdate',()=>lyTick());
 /* queue */
 function qT(){const p=$('#qp'),on=!p.classList.contains('on');p.classList.toggle('on',on);$('#bqu').classList.toggle('on',on);if(on)qLoad()}
@@ -959,8 +962,7 @@ function lyMore(e){e.stopPropagation();const s=Q[qi]||CUR;if(!s)return;const b=e
   h.addEventListener('mouseleave',()=>{tid=setTimeout(()=>h.classList.remove('show'),120)});
   document.getElementById('ltrb').onclick=e=>{e.stopPropagation();trT()};
 })();
-function trT(){const v=document.getElementById('lyv'),b=document.getElementById('ltrb');
-  const on=!v.classList.contains('lytr');v.classList.toggle('lytr',on);if(b)b.classList.toggle('on',on);}
+function trT(){stage.set('translation')}
 
 
 /* ===== 拖拽结束后吞掉误触的 click ===== */
@@ -1193,7 +1195,7 @@ function langTr(s){
   if ((m = /^Playlist \u2022 (.+)$/.exec(s))) return '歌单 · ' + m[1];
   return s;
 }
-var LANG_SKIP = '.tr .tt,.tr .ar,.tr .al,.hc .t,.hc .s,.tp .cp>div:not(:first-child),.lat>div>div,.hero h1,.hd h1:not(.uit),.hd h2,.ald,#qp .qr,#bt1,#bt2,#lvr,#lvt,#lva,.ni:not([data-k]),.sr .t,#mnu small';
+var LANG_SKIP = '#stageAlbum,#stagePanel,#quality,.tr .tt,.tr .ar,.tr .al,.hc .t,.hc .s,.tp .cp>div:not(:first-child),.lat>div>div,.hero h1,.hd h1:not(.uit),.hd h2,.ald,#qp .qr,#bt1,#bt2,#lvr,#lvt,#lva,.ni:not([data-k]),.sr .t,#mnu small';
 function langSkip(node){
   var p = node.parentElement; if (!p) return true;
   if (p.id === 'bt1') return String(node.nodeValue).trim() !== 'Not Playing';
@@ -1249,4 +1251,4 @@ function langSet(l){
   }).observe(app, { childList: true, subtree: true, characterData: true });
   if (LANG === 'zh') langApply();
 })();
-</script></body></html>
+</script><script src="im-quality.js"></script><script src="im-lyrics.js"></script></body></html>
