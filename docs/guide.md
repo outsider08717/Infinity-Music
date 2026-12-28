@@ -6,7 +6,7 @@
 
 - **主页和搜索**　浏览最近播放、新专辑和推荐内容。可以按歌曲、艺人、专辑或歌单搜索，也可以用专辑和歌单右上角的搜索框筛选当前列表。
 - **同步歌单**　点左下角「Sign In」，选择「Sign In」，用网易云音乐 App 扫码并在手机上确认。左侧栏会显示个人歌单和「我喜欢的音乐」。红心歌曲分批加载，长列表需要一些时间。
-- **置顶歌单**　在手机端网易云音乐「创建」里置顶自己的歌单。桌面端会定期刷新「置顶 / Pins」，点击箭头可以收起。
+- **置顶歌单**　在手机端网易云音乐「创建」里置顶自己的歌单。桌面端会定期刷新「置顶 / Pins」，点击箭头可以收起。按住侧栏歌单约 0.32 秒再拖动，靠近边缘可自动滚动，松手保存或按 `Esc` 取消。置顶和普通歌单分别在组内排序，顺序仅保存在本机。
 - **整理歌单**　在自己的歌单里点下载按钮右边的多选图标，选择要移除的歌曲。筛选后全选只操作当前结果，之前勾选的歌曲会保留。请核对已选数量和确认框里的歌单名称。要重新选，可先退出多选再进入。
 - **播放队列**　打开播放条右侧的列表图标，查看历史记录和接下来播放的歌曲。移除歌单里的歌曲不会打断当前队列。
 - **音量**　把鼠标放在扬声器图标上展开滑块，滚动滚轮即可调节音量。
@@ -15,7 +15,9 @@
 
 ## 歌词与快捷键
 
-点播放条封面打开全屏歌词。歌词逐行高亮，支持翻译、拖动浏览和点击跳转。用播放条的 **…** → **Desktop Lyrics / 桌面歌词** 打开独立的置顶窗口，拖动来调整位置，右键可调字号或切换翻译。
+点播放条封面打开全屏歌词。有逐字时间信息时歌词会逐字亮起，其他歌曲按行高亮。支持翻译、拖动浏览和点击跳转。点播放栏或封面旁的 **… → Font Settings / 字体设置**，可调整字号（75%–160%）和主歌词粗细（400–900）。点「还原」回到 100% 和 700。退出登录会清除本地字体设置和歌单排序。
+
+用播放条的 **…** → **Desktop Lyrics / 桌面歌词** 打开独立的置顶窗口，拖动来调整位置，右键可调字号或切换翻译。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -40,18 +42,18 @@
 
 ## 校验下载文件
 
-2.4.56 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.4.56)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.4.56/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
+2.4.57 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.4.57)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.4.57/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
 
 **便携版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.4.56-Portable.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.4.57-Portable.exe -Algorithm SHA256
 ```
 
 **安装版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.4.56-Setup.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.4.57-Setup.exe -Algorithm SHA256
 ```
 
 将输出的 `Hash` 与 `SHA256SUMS.txt` 中同一文件名旁的值逐位比较，英文字母大小写不影响比对。校验只能确认下载文件与发布文件一致。若数值不同或对来源有疑问，请勿运行。
@@ -92,11 +94,13 @@ npm start
 | [app/index.html](../app/index.html) | 主界面、资料库、搜索与播放 |
 | [app/controls.js](../app/controls.js) | 按需加载的设置与歌单多选 |
 | [app/listen.cjs](../app/listen.cjs) | 听歌记录提交与回执检查 |
+| [app/lyrics.js](../app/lyrics.js) | 逐字歌词、翻译定位与字体设置 |
+| [app/reorder.js](../app/reorder.js) | 侧栏歌单拖动排序 |
 | [app/desklyrics.html](../app/desklyrics.html) | 桌面歌词 |
 | [package.json](../package.json) | 启动与打包配置 |
 
 ## 技术栈与致谢
 
-应用基于 Electron 33 和原生 JavaScript。感谢 [NeteaseCloudMusicApi Enhanced](https://github.com/outsider08717/api-enhanced) 项目。界面设计灵感来自 Apple Music，字体使用 Inter、HarmonyOS Sans SC 和 MiSans。
+应用基于 Electron 33 和原生 JavaScript。感谢 [NeteaseCloudMusicApi Enhanced](https://github.com/outsider08717/api-enhanced) 项目。播放动效参考 [MelismaKit](https://github.com/kmgcc/melismakit)，在 Electron 内独立实现。界面设计灵感来自 Apple Music，字体使用 Inter、HarmonyOS Sans SC 和 MiSans。
 
 [MIT 许可证](../LICENSE) · [返回首页](../README.md)

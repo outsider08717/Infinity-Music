@@ -14,7 +14,6 @@ const musicControls=(()=>{
   .mc-dialog h3{font-size:18px;font-weight:650;line-height:24px;text-align:center;letter-spacing:-.25px}
   .mc-dialog button,.mc-tools button{transition:color .18s,background-color .18s,opacity .18s,transform .22s var(--e)}
   .mc-dialog button:focus-visible,.mc-tools button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-  .mc-dialog button:active,.mc-tools button:active{transform:scale(.96)}
   .mc-dialog button:disabled,.mc-tools button:disabled{opacity:.4;cursor:default}
   .mc-settings{padding:19px 26px 6px}
   .mc-done{position:absolute;top:13px;right:19px;border-radius:12px;font-size:14px;font-weight:600;padding:8px;color:var(--acc)}

@@ -113,6 +113,7 @@ function openDl() {
   dl.loadFile(path.join(__dirname, 'app', 'desklyrics.html'));
   dl.once('ready-to-show', () => dl.show());
   dl.on('closed', () => {
+    dlLast = null;
     dl = null;
     if (win && !win.isDestroyed()) win.webContents.send('dl:state', false);
   });
