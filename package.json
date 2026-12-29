@@ -1,17 +1,24 @@
 {
   "name": "infinity-music",
-  "version": "2.4.57",
+  "version": "2.5.0",
   "description": "Infinity Music — 为 Windows 打造的 Apple Music 风格网易云音乐桌面客户端",
   "main": "main.js",
   "author": "outsider08717",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win"
+    "test": "node --test tests/*.test.cjs",
+    "dist": "node scripts/build.cjs",
+    "manifest": "node scripts/manifest.cjs",
+    "test:ui": "electron tests/smoke.cjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "1.4.4",
+    "semver": "7.8.6"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
   },
   "build": {
     "appId": "com.music.neteaseapple",
@@ -24,8 +31,12 @@
       "preload.js",
       "preload-desk.js",
       "app/**",
+      "desktop/**",
       "build/icon.png",
       "package.json"
+    ],
+    "extraResources": [
+      { "from": ".local/helper/InfinityUpdate.exe", "to": "InfinityUpdate.exe" }
     ],
     "win": {
       "target": [

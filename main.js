@@ -4,9 +4,10 @@ const path = require('path');
 // 改名 Infinity Music 后继续沿用旧版用户数据目录（music-apple-netease），已有登录状态不丢失
 try { app.setPath('userData', path.join(app.getPath('appData'), 'music-apple-netease')); } catch (e) {}
 
-let win, tray, quitting = false;
+let win, tray, quitting = false, lastBounds;
 const appIcon = path.join(__dirname, 'app', 'icon.ico');
-if (!app.requestSingleInstanceLock()) app.quit();
+const primary=app.requestSingleInstanceLock();
+if (!primary) app.quit();
 function showMain() {
   if (!win || quitting || win.isDestroyed()) return;
   win.setSkipTaskbar(false);
@@ -27,9 +28,7 @@ function ensureTray() {
         { label: zh ? '打开 Infinity Music' : 'Show Infinity Music', click: showMain },
         { type: 'separator' },
         { label: zh ? '退出' : 'Quit', click: () => {
-          quitting = true;
-          // Use the existing close path so the last listening record can finish.
-          if (win && !win.isDestroyed()) win.close(); else app.quit();
+          requestQuit('quit');
         } }
       ]));
     });
@@ -41,7 +40,9 @@ function ensureTray() {
   }
 }
 app.on('second-instance', showMain);
-app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', e => {
+  if (!quitting && win && !win.isDestroyed()) { e.preventDefault(); requestQuit('quit'); }
+});
 
 // ---- 内存优化：限制渲染进程数、关闭备用渲染进程、限制 V8 堆 ----
 app.commandLine.appendSwitch('renderer-process-limit', '1');
@@ -53,8 +54,15 @@ app.setAppUserModelId('com.music.neteaseapple');
 
 function create() {
   Menu.setApplicationMenu(null);
+  let bounds={width:1080,height:734};
+  if(lastBounds){
+    const {screen}=require('electron');
+    const area=screen.getDisplayMatching(lastBounds).workArea;
+    const {x,y,width,height}=lastBounds;
+    if(x+width>area.x+80&&x<area.x+area.width-80&&y>=area.y&&y<area.y+area.height-60)bounds=lastBounds;
+  }
   win = new BrowserWindow({
-    width: 1080, height: 734, useContentSize: true,
+    ...bounds, useContentSize: true,
     minWidth: 900, minHeight: 600,
     frame: false,                 // 无边框：左上角的红黄绿按钮由页面自己绘制
     title: 'Infinity Music', backgroundColor: '#ffffff',
@@ -65,13 +73,18 @@ function create() {
       autoplayPolicy: 'no-user-gesture-required'
     }
   });
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
-  win.webContents.once('did-finish-load', ensureTray);
+  const external = url => { if (/^https:\/\//i.test(url)) shell.openExternal(url).catch(()=>{}); };
+  win.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { e.preventDefault(); external(url); });
+  win.webContents.once('did-finish-load', () => {
+    ensureTray();
+    autoTimer = setTimeout(() => updates().automatic().catch(()=>{}), 10000);
+  });
   win.on('session-end', () => { quitting = true; });
   win.on('close', e => {
-    if (quitting || !ensureTray()) return;
+    if (quitting) return;
     e.preventDefault();
+    if (!ensureTray()) return requestQuit('quit');
     win.setSkipTaskbar(true);
     win.hide();
   });
@@ -174,49 +187,88 @@ ipcMain.handle('http-cache', async (e, clear) => {
 });
 
 
-// ---- 启动即预热网易云 API（Render 免费实例冷启动约 30-60s）----
-const API_HOST = 'https://neteaseapienhanced.onrender.com';
-let pendingPlays = 0;
-ipcMain.handle('listen', async (e, rec, ck) => {
-  if (!win || win.isDestroyed() || e.sender !== win.webContents || e.senderFrame !== e.sender.mainFrame) return false;
-  pendingPlays++;
-  try {
-    return await require('./app/listen.cjs')(API_HOST, rec, ck);
-  } catch {
-    return false;
-  } finally {
-    if (!--pendingPlays && win.isDestroyed()) app.quit();
-  }
-});
-let warmBusy = false;
-function warmApi(label) {
-  if (warmBusy) return;
-  warmBusy = true;
-  const done = () => { warmBusy = false; };
-  try {
-    const https = require('https');
-    const req = https.get(API_HOST + '/search/hot', { timeout: 120000 }, (res) => {
-      res.resume();
-      console.log('[warm] ' + label + ' ' + res.statusCode);
-      done();
-    });
-    req.on('error', (e) => { console.log('[warm] ' + label + ' err ' + e.message); done(); });
-    req.setTimeout(120000, () => { req.destroy(); done(); });
-  } catch (e) { done(); }
+// Only the packaged main document may use privileged services.
+const pageURL = require('node:url').pathToFileURL(path.join(__dirname,'app','index.html')).href;
+const userData = app.getPath('userData');
+const boundsFile=path.join(userData,'main-window.json');
+const boundsReady=primary&&require('node:fs/promises').readFile(boundsFile,'utf8').then(text=>{
+  try{
+    const {x,y,width,height}=JSON.parse(text);
+    if([x,y,width,height].every(Number.isInteger)&&width>=900&&height>=600&&width<=16384&&height<=16384)
+      lastBounds={x,y,width,height};
+  }catch{}
+}).catch(()=>{});
+let music,updater,playback,autoTimer,closing;
+const pendingPlays = new Set();
+function handle(channel,fn) {
+  ipcMain.handle(channel,async(e,...args)=>{
+    if(!win||win.isDestroyed()||e.sender!==win.webContents||e.senderFrame!==e.sender.mainFrame||
+       e.senderFrame.url!==pageURL)throw Error('Untrusted document');
+    return fn(...args);
+  });
 }
-warmApi('boot');
-setTimeout(() => warmApi('retry'), 6000);
+function service(){
+  return music??=require('./desktop/netease/service.cjs').createMusic({
+    dir:userData,safeStorage:require('electron').safeStorage,debug:!app.isPackaged
+  });
+}
+function savedPlayback(){return playback??=require('./desktop/playback.cjs').playback(userData)}
+function updates() {
+  return updater??=require('./desktop/updater.cjs').createUpdater({
+    app,shell,install:require('./desktop/startup.cjs').target(app),
+    notify:state=>{if(win&&!win.isDestroyed())win.webContents.send('update:state',state)},
+    restart:run=>requestQuit('update',run)
+  });
+}
+handle('startup',enabled=>require('./desktop/startup.cjs').startup(app,enabled));
+handle('update',(action,value)=>updates().command(action,value));
+handle('session',legacy=>service().initialize(typeof legacy==='string'?legacy.slice(0,32768):''));
+handle('music',async(route,params)=>{
+  try {return await service().call(route,params)} catch {return {}}
+});
+handle('restore',uid=>savedPlayback().restore(uid));
+handle('listen',async rec=>{
+  const request=service().listen(rec);
+  pendingPlays.add(request);
+  try{return await request}catch{return false}finally{pendingPlays.delete(request)}
+});
+function requestQuit(reason,run){
+  if(quitting||closing){if(run)throw Error('Already closing');return}
+  if(!win||win.isDestroyed()){quitting=true;return app.quit()}
+  if(reason!=='update')win.hide();
+  return new Promise((resolve,reject)=>{
+    const cancel=()=>{clearTimeout(closing.timer);closing=null;reject(Error('Unable to prepare update'))};
+    closing={reason,run,cancel,resolve,timer:setTimeout(run?cancel:finishQuit,8000)};
+    win.webContents.send('prepare-quit',reason);
+  });
+}
+function finishQuit(){
+  if(quitting)return;
+  quitting=true;
+  if(closing)clearTimeout(closing.timer);
+  app.quit();
+}
+handle('finish-quit',async state=>{
+  if(!closing||closing.saving)return;
+  const job=closing;
+  job.saving=true;
+  const [saved]=await Promise.allSettled([savedPlayback().save(state),
+    require('node:fs/promises').writeFile(boundsFile,JSON.stringify(win.getNormalBounds())),...pendingPlays]);
+  if(closing!==job)return;
+  clearTimeout(job.timer);
+  if(job.run){
+    if(saved.status==='rejected')return job.cancel();
+    try{await job.run()}catch{return job.cancel()}
+  }
+  job.resolve();
+  finishQuit();
+});
+app.on('will-quit',()=>{clearTimeout(autoTimer);updater?.dispose();music?.abort()});
 
-// ---- 持续保活：应用运行期间定时请求，保持 Render 实例不休眠 ----
-// Render 免费实例约 15 分钟无请求就会休眠；这里每 4 分钟唤醒一次。
-const KEEP_MS = Number(process.env.MUSIC_KEEP_MS) > 0 ? Number(process.env.MUSIC_KEEP_MS) : 4 * 60 * 1000;
-let keepTimer = setInterval(() => warmApi('keepalive'), KEEP_MS);
-app.on('will-quit', () => { if (keepTimer) { clearInterval(keepTimer); keepTimer = null; } });
-
-app.whenReady().then(() => {
-  // 给网易云接口和图片加跨域头：页面可以请求 API、读取封面像素取主色
+if(primary)Promise.all([app.whenReady(),boundsReady]).then(() => {
+  // 仅为网易云封面和音频提供跨域头。
   session.defaultSession.webRequest.onHeadersReceived((d, cb) => {
-    if (/music\.126\.net|onrender\.com|163\.com/.test(d.url)) {
+    if (/^https:\/\/(?:[\w-]+\.)*(?:music\.126\.net|music\.163\.com)\//i.test(d.url)) {
       const h = {};
       for (const k in d.responseHeaders) if (k.toLowerCase() !== 'access-control-allow-origin') h[k] = d.responseHeaders[k];
       h['Access-Control-Allow-Origin'] = ['*'];
@@ -227,8 +279,4 @@ app.whenReady().then(() => {
   create();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) create(); });
 });
-app.on('window-all-closed', () => {
-  if (!pendingPlays) return app.quit();
-  // 窗口立即关闭，仅为正在提交的记录保留一个有上限的发送时间。
-  setTimeout(() => { if (!BrowserWindow.getAllWindows().length) app.quit(); }, 4000).unref();
-});
+app.on('window-all-closed',finishQuit);

@@ -63,6 +63,66 @@ const musicControls=(()=>{
   .selecting .tr[aria-selected=true]{background:color-mix(in srgb,var(--c-fg) 11%,transparent)}
   .selecting .tr[aria-selected=true] .nm:before{box-shadow:none;background:var(--btn-bg)}
   .selecting .tr[aria-selected=true] .nm:after{width:8px;height:4px;border:solid var(--btn-fg);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+  .mc-settings{overflow:auto;overscroll-behavior:contain}
+  .mc-dialog{outline:none}
+  .mc-open{padding:0}
+  .mc-settings .mc-product{flex-direction:column;text-align:center;gap:9px;padding:20px 0 22px}
+  .mc-settings .mc-product img{width:68px;height:68px}
+  .mc-release .mc-product{padding-right:10px}
+  .mc-release article:focus{outline:none}
+  .mc-dialog .mc-back{border-radius:12px}
+  .mc-acts .mc-action:focus-visible,.mc-action:focus-visible{outline-offset:2px}
+  .mc-check .mc-refresh{color:var(--acc);font-size:13px;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:18px}
+  .mc-refresh:hover{background:var(--pill)}
+  .mc-back{position:absolute;left:16px;top:13px;display:flex;align-items:center;gap:1px;padding:8px 6px;font-size:14px;font-weight:550;color:var(--acc)}
+  .mc-dialog [hidden]{display:none!important}
+  .mc-row{display:flex;align-items:center;gap:10px;min-height:51px;width:100%;font-size:14px;font-weight:500;text-align:left}
+  .mc-row>svg:first-child{color:var(--acc)}
+  .mc-row>span:first-of-type{flex:1}
+  .mc-settings .mc-row,.mc-check{border-top:1px solid #85858d40}
+  .mc-row small,.mc-check small,.mc-release small,.mc-product small{font-size:12.5px;font-weight:400;color:inherit;opacity:.63;font-variant-numeric:tabular-nums}
+  .mc-row small{display:block;margin-top:2px}
+  .mc-row>svg:last-child{opacity:.43}
+  .mc-row:hover>svg:last-child{opacity:.9}
+  .mc-dialog .mc-switch{width:38px;height:23px;flex:none;position:relative;border-radius:15px;background:#87878d52;
+    transition:background-color .2s ease,opacity .16s;cursor:pointer}
+  .mc-switch:before{content:"";position:absolute;top:2px;left:2px;border-radius:50%;background:#fff;height:19px;width:19px;
+    box-shadow:0 1px 3px #0003,0 0 0 .5px #0001;transition:transform .27s var(--e)}
+  .mc-switch[aria-checked=true]{background:var(--acc)}
+  .mc-switch[aria-checked=true]:before{transform:translateX(15px)}
+  .mc-switch:active:before{transform:scale(.92)}
+  .mc-switch[aria-checked=true]:active:before{transform:translateX(15px) scale(.92)}
+  .mc-switch.loading{visibility:hidden}
+  .mc-dialog .mc-error{color:var(--red);opacity:1}
+  .mc-product{display:flex;align-items:center;gap:14px;padding:24px 0 20px}
+  .mc-product strong{font-size:18px;font-weight:650;letter-spacing:-.45px;display:block;line-height:1.4}
+  .mc-product small{display:block;margin-top:3px}
+  .mc-product img{display:block;width:58px;height:58px;border-radius:13px}
+  .mc-dialog select{font:inherit;font-weight:450;color:inherit;border:0;outline-color:var(--acc);background:transparent;max-width:56%;cursor:pointer;color-scheme:light dark}
+  .mc-check{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:72px}
+  .mc-check small{line-height:18px;white-space:pre-line}
+  .mc-action{padding:0 16px;height:33px;border-radius:18px;font-size:13px;font-weight:600;white-space:nowrap;background:#88889222}
+  .mc-action.primary{background:var(--acc);color:#fff}
+  .mc-action:hover{filter:brightness(.94)}
+  .mc-action.minor{background:none;color:var(--acc);padding:0 5px;margin-right:auto}
+  .mc-dialog.mc-release{width:448px;padding:24px 26px 22px;overflow:auto}
+  .mc-release h3{font-size:20px;letter-spacing:-.45px;text-align:left}
+  .mc-release .mc-product{padding:0 0 20px}
+  .mc-release .mc-product strong{font-size:17px}
+  .mc-release .mc-product img{width:62px;height:62px}
+  .mc-release .mc-product small{font-size:13px;margin-top:5px}
+  .mc-meta{display:flex;justify-content:space-between;border-top:1px solid #85858d40;padding:16px 0 10px}
+  .mc-notes{white-space:pre-line;line-height:1.65;font-size:14px;max-height:34vh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+  .mc-release .mc-message{font-size:13px;line-height:1.55;margin:14px 0 0;opacity:.76}
+  .mc-acts{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:22px}
+  .mc-progress{padding:6px 0 0;display:grid;gap:10px;font-variant-numeric:tabular-nums}
+  .mc-track{height:5px;background:var(--line);border-radius:4px;overflow:hidden}
+  .mc-track i{display:block;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:left;transition:transform .2s linear}
+  .mc-progress div:not(.mc-track){display:flex;align-items:center;justify-content:space-between}
+  .mc-progress b{font-size:14px;font-weight:600}
+  @keyframes mcSlide{from{opacity:0;transform:translateX(var(--slide,10px))}}
+  @media(prefers-reduced-motion:no-preference){.mc-pane:not([hidden]){animation:mcSlide .26s var(--e)}}
+  @media(prefers-reduced-motion:reduce){.mc-switch:before,.mc-track i,.mc-dialog .mc-switch{transition:none}}
   @media(prefers-reduced-motion:reduce){.mc-dialog,.mc-dialog::backdrop,.mc-tools,.mc-seg:before,.mc-dialog button,.mc-tools button{animation:none;transition:none}}
   `;
   document.head.append(css);
@@ -75,9 +135,10 @@ const musicControls=(()=>{
     const close=()=>{
       if(d.classList.contains('leaving'))return;
       d.classList.add('leaving');
-      const finish=()=>{d.close();d.remove()};
+      const finish=()=>{d.close();d.remove();d.cleanup?.()};
       if(matchMedia('(prefers-reduced-motion:reduce)').matches)finish();else setTimeout(finish,145);
     };
+    d.dismiss=close;
     d.oncancel=e=>{e.preventDefault();if(!d.busy)close()};
     d.onclick=e=>{
       if(e.target!==d||d.busy)return;
@@ -112,13 +173,19 @@ const musicControls=(()=>{
     const disk='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="12.5" width="19" height="7" rx="2.5"/><path d="M3 13.6l3.3-8A2 2 0 0 1 8.2 4.5h7.6a2 2 0 0 1 1.9 1.1l3.3 8M6.5 16h.1m3 0h.1"/></svg>';
     const {d,close}=modal('settings',tr('设置','Settings'),`
     <button class="mc-done">${tr('完成','Done')}</button>
-    <section><h4>${ic('wave',20,2.1)}${audio}</h4>
+    <div class="mc-pane mc-general" style="--slide:-10px"><section><h4>${ic('wave',20,2.1)}${audio}</h4>
     ${segment('mc-audio',audio,[tr('标准','Standard'),tr('极高','High'),tr('无损','Lossless'),'Hi-Res'],QUALITY.indexOf(quality()))}
     <p>${tr('下一首生效，实际音质取决于曲源和会员权限。','Applies to the next song. Availability varies by song and plan.')}</p></section>
     <section><h4>${disk}${ttl}</h4>
     ${segment('mc-time',ttl,CACHE_TIMES.map(m=>m?m+tr(' 分钟',' min'):tr('关闭','Off')),CACHE_TIMES.indexOf(cacheMinutes))}
     <p>${tr('缓存歌单和搜索结果，减少重复加载。','Reuse playlists and search results for faster browsing.')}</p></section>
-    <div class="mc-disk"><div>${tr('本地缓存','Local Cache')}<small aria-live="polite">…</small></div><button>${tr('清除缓存','Clear Cache')}</button></div>`);
+    <div class="mc-disk"><div>${tr('本地缓存','Local Cache')}<small aria-live="polite">…</small></div><button>${tr('清除缓存','Clear Cache')}</button></div>
+    <div class="mc-row"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"><path d="M12 3v9m-5.6-6.1a8.5 8.5 0 1 0 11.2 0"/></svg>
+      <span id="startup-label">${tr('开机自启','Launch at Login')}<small role="status"></small></span>${toggle('startup')}</div>
+    <button class="mc-row mc-open"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 8a8.5 8.5 0 1 0 .4 7M20 3v5h-5M12 16V8m-3 3 3-3 3 3"/></svg>
+      <span>${tr('软件更新','Software Update')}</span><small></small>${ic('chev',14,2.3)}</button></div>
+    <button class="mc-back" hidden>${ic('chevl',15,2.2)}${tr('设置','Settings')}</button><div class="mc-pane mc-update" hidden></div>`);
+    bindSettings(d,close);
     $('.mc-done',d).onclick=close;
     useSegment(d,'#mc-audio',i=>localStorage.audioQuality=QUALITY[i]);
     useSegment(d,'#mc-time',i=>{
@@ -280,6 +347,183 @@ const musicControls=(()=>{
     view.classList.add('mc-editing');
     if(autoScroll)view.scrollTo({top:destination,behavior});
   }
-  return {settings,edit};
+  const toggle=id=>`<button id="${id}" class="mc-switch loading" role="switch" aria-checked="false" aria-labelledby="${id}-label" disabled></button>`;
+  let settingsDialog,releaseDialog,lastState;
+  function setToggle(button,on){
+    button.setAttribute('aria-checked',String(!!on));
+    button.classList.remove('loading');button.disabled=false;
+  }
+  function bindSettings(d,close){
+    settingsDialog=d;
+    d.cleanup=()=>{if(settingsDialog===d)settingsDialog=null};
+    const startup=$('#startup',d),label=$('#startup-label small',d);
+    async function loginItem(enabled){
+      if(startup.busy)return;
+      startup.busy=true;
+      const old=startup.getAttribute('aria-checked')==='true';
+      if(enabled!==undefined)setToggle(startup,enabled);
+      try{
+        const result=await W.startup(enabled);
+        setToggle(startup,result.enabled);startup.disabled=!result.supported;
+        label.textContent=!result.supported?tr('仅在打包的 Windows 版本中可用','Available in the packaged Windows app'):
+          result.failed?tr('未能更改，请检查 Windows 启动设置','Check Windows startup settings'):'';
+      }catch{setToggle(startup,old);label.textContent=tr('无法读取或更改启动设置','Could not access Windows startup settings')}
+      finally{startup.busy=false}
+    }
+    startup.onclick=()=>loginItem(startup.getAttribute('aria-checked')!=='true');
+    loginItem();
+    const open=$('.mc-open',d),pane=$('.mc-update',d),general=$('.mc-general',d),header=$('h3',d);
+    const load=()=>W.update('state').then(update).catch(()=>{$('small',open).textContent=tr('暂时不可用','Unavailable')});
+    load();
+    const back=()=>{
+      $('.mc-back',d).hidden=true;pane.hidden=true;general.hidden=false;header.textContent=tr('设置','Settings');
+      open.focus({preventScroll:true});d.scrollTop=0;
+    };
+    open.onclick=()=>{
+      d.style.minHeight=Math.min(d.clientHeight,innerHeight*.88)+'px';$('.mc-back',d).hidden=false;pane.hidden=false;general.hidden=true;header.textContent=tr('软件更新','Software Update');
+      if(!pane.childElementCount){
+        const row=(id,text)=>`<div class="mc-row"><span id="${id}-label">${text}</span>${toggle(id)}</div>`;
+        pane.innerHTML=`
+        <div class="mc-product"><img src="icon.ico" alt=""><div><strong>Infinity Music</strong><small></small></div></div>
+        ${row('automatic',tr('自动检查更新','Check Automatically'))}
+        ${row('autoDownload',tr('自动下载更新','Download Automatically'))}
+        <label class="mc-row"><span>${tr('更新来源','Update Source')}</span><select></select></label>
+        <div class="mc-row"><span>${tr('上次检查','Last Checked')}</span><small class="mc-date"></small></div>
+        <div class="mc-check"><small style="margin-right:auto" role="status"></small><button hidden class="mc-refresh" aria-label="${tr('重新检查','Check Again')}" title="${tr('重新检查','Check Again')}">${$('.mc-open svg',d).outerHTML}</button><button class="mc-action primary"></button></div>`;
+        $('.mc-back',d).onclick=back;
+        const save=async(key,value)=>{
+          try{update(await W.update('set',{key,value}))}
+          catch{if(lastState)update(lastState);$('.mc-check small',pane).textContent=tr('设置保存失败，请重试','Could not save settings')}
+        };
+        for(const b of $$('.mc-switch',pane))b.onclick=()=>{
+          const next=b.getAttribute('aria-checked')!=='true';setToggle(b,next);save(b.id,next);
+        };
+        $('select',pane).onchange=e=>save('source',e.target.value);
+        $('.mc-refresh',pane).onclick=()=>W.update('check').catch(()=>{});
+        $('.mc-check .primary',pane).onclick=()=>{
+          if(lastState?.version&&!['rate','check'].includes(lastState.error))showUpdate(null,lastState);
+          else W.update('check').catch(()=>{$('.mc-check small',pane).textContent=tr('暂时无法检查更新，请稍后重试。','Unable to check for updates. Try again later.')});
+        };
+      }
+      d.scrollTop=0;
+      if(lastState)update(lastState);else load();
+      $('.mc-back',d).focus({preventScroll:true});
+    };
+    d.oncancel=e=>{e.preventDefault();if(pane.hidden)close();else back()};
+  }
+  function update(s){
+    const progressOnly=s.phase==='downloading'&&lastState?.phase==='downloading'&&
+      lastState.automatic===s.automatic&&lastState.autoDownload===s.autoDownload&&lastState.source===s.source;
+    lastState=s;
+    const d=settingsDialog;
+    if(progressOnly&&(!d?.isConnected||$('.mc-update',d).hidden||releaseDialog?.isConnected)){
+      if(releaseDialog?.isConnected)renderRelease(releaseDialog,s);
+      return;
+    }
+    if(d?.isConnected){
+      const pane=$('.mc-update',d);
+      $('.mc-open small',d).textContent=s.version?tr('新版本 ','New ')+s.version:s.current;
+      if(pane.childElementCount){
+        $('.mc-product small',pane).textContent=tr('版本 ','Version ')+s.current+' · '+(s.kind==='portable'?tr('便携版','Portable'):tr('安装版','Setup'));
+        for(const b of $$('.mc-switch',pane))setToggle(b,s[b.id]);
+        const select=$('select',pane);
+        if(!select.length){
+          select.add(new Option(tr('自动选择','Automatic'),'auto'));
+          for(const source of s.sources)select.add(new Option(source.name,source.id));
+        }
+        select.value=s.source;
+        $('.mc-date',pane).textContent=s.checked?new Date(s.checked).toLocaleString(LANG==='zh'?'zh-CN':'en-US',{dateStyle:'medium',timeStyle:'short'}):tr('尚未检查','Never');
+        const check=$('.mc-check .primary',pane),status=$('.mc-check small',pane);
+        const failed=['rate','check'].includes(s.error);
+        const text={
+          latest:tr('Infinity Music 已是最新版本。','Infinity Music is up to date.'),
+          checking:tr('正在检查更新…','Checking for updates…'),
+          ready:tr('更新已准备就绪','Update ready'),
+          downloading:tr('正在下载 ','Downloading ')+Math.floor(100*s.bytes/s.size)+'%',
+          verifying:tr('正在校验…','Verifying…')
+        };
+        status.textContent=failed?(s.error==='rate'?tr('检查次数已达上限，请稍后重试。','Rate limit reached. Try again later.'):tr('暂时无法检查更新，请稍后重试。','Unable to check for updates. Try again later.')):
+          text[s.phase]||(s.version?tr('发现新版本 ','Update available ')+s.version:tr('仅在你确认后安装。','Install only with your approval.'));
+        $('.mc-refresh',pane).hidden=!s.version||failed||['downloading','verifying','checking','installing'].includes(s.phase);
+        check.disabled=s.phase==='checking'||s.phase==='installing';
+        check.textContent=s.version&&!failed?tr('查看更新','View Update'):tr('检查更新','Check for Updates');
+      }
+    }
+    if(releaseDialog?.isConnected)renderRelease(releaseDialog,s);
+  }
+  function showUpdate(_,s){
+    if(!s?.version)return;
+    update(s);
+    if(releaseDialog?.isConnected)return;
+    const other=$('dialog[open]');
+    if(other&&other!==settingsDialog){
+      other.addEventListener('close',()=>showUpdate(null,lastState),{once:true});return;
+    }
+    const {d,close}=modal('release',tr('发现新版本','Update Available'),'<article></article>');
+    releaseDialog=d;d.cleanup=()=>{if(releaseDialog===d)releaseDialog=null};
+    $('h3',d).id='mc-update-title';d.setAttribute('aria-labelledby','mc-update-title');
+    d.closePanel=close;
+    renderRelease(d,s);
+  }
+  function renderRelease(d,s){
+    const body=$('article',d);
+    if(!s.version){d.closePanel();return}
+    const active=['downloading','verifying','installing'].includes(s.phase);
+    const done=s.phase==='ready'||s.phase==='manual',failed=s.phase==='failed';
+    const buttons=(action,text,variant='')=>`<button class="mc-action ${variant}" data-act="${action}">${text}</button>`;
+    if(body.dataset.phase!==s.phase||body.dataset.version!==s.version){
+      body.dataset.phase=s.phase;body.dataset.version=s.version;
+      const title=done?tr('更新已准备就绪','Update Ready'):active?(s.phase==='installing'?tr('正在准备重启','Preparing to Restart'):tr('正在下载更新','Downloading Update')):
+        failed?tr('下载未完成','Download Incomplete'):tr('发现新版本','Update Available');
+      let actions='',message='';
+      if(active){
+        if(s.phase!=='installing')actions=buttons('cancel',tr('取消下载','Cancel Download'),'minor')+buttons('hide',tr('后台下载','Continue in Background'),'primary');
+      }else if(done){
+        const manual=!s.trusted||s.phase==='manual';
+        if(manual)message=s.trusted?tr('无法安全替换当前程序，请打开文件夹手动更新。','Automatic replacement is unavailable. Update manually from the folder.'):
+          tr('文件完整性校验通过。尚未验证发布者，请核对来源后手动安装。','File integrity verified. The publisher is unverified. Check the source before installing manually.');
+        actions=buttons('later',tr('稍后安装','Later'))+(manual?buttons('folder',tr('打开文件夹','Show in Folder'),'primary'):buttons('install',tr('重启并更新','Restart and Update'),'primary'));
+      }else{
+        if(failed)message=s.error==='integrity'?tr('文件校验失败，已阻止安装。请重新下载。','Verification failed. Installation blocked. Download again.'):
+          tr('可用线路均未完成下载。请检查网络后重试。','All available sources failed. Check your connection and retry.');
+        actions=buttons('skip',tr('跳过此版本','Skip This Version'),'minor')+buttons('later',tr('稍后提醒','Remind Me Later'))+
+          buttons('download',failed?tr('重试','Retry'):s.phase==='cancelled'?tr('继续下载','Resume'):tr('立即更新','Update Now'),'primary');
+      }
+      $('h3',d).hidden=true;$('h3',d).textContent=title;
+      const date=Number.isFinite(Date.parse(s.date))?new Date(s.date).toLocaleDateString(LANG==='zh'?'zh-CN':'en-US',{dateStyle:'long'}):'';
+      body.innerHTML=`<div class="mc-product"><img src="icon.ico" alt=""><div><strong>${title}</strong><small>Infinity Music　${esc(s.current)} → ${esc(s.version)}</small></div></div>
+        ${active?`<div class="mc-progress"><div><b></b><small class="mc-speed"></small></div><div class="mc-track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="100"><i></i></div><div><small class="mc-size"></small><small class="mc-eta"></small></div></div>`:
+        `<small class="mc-meta"><span>${date}</span><span>${esc(s.from)} · ${bytes(s.size)}</span></small><div class="mc-notes" tabindex="0"></div>`}
+        ${message?`<p class="mc-message" role="status">${message}</p>`:''}
+        <div class="mc-acts">${actions}</div>`;
+      if(!active)$('.mc-notes',body).textContent=s.notes||tr('此版本没有附加说明。','No additional release notes.');
+      d.busy=s.phase==='installing';
+      body.onclick=e=>{
+        const action=e.target.dataset.act;
+        if(!action||d.busy)return;
+        if(action!=='hide')W.update(action).catch(()=>toast(tr('操作失败，请重试','Please try again')));
+        if(['skip','later','hide'].includes(action))d.closePanel();
+      };
+      body.getAnimations().forEach(a=>a.cancel());
+      const nextHeight=d.offsetHeight;
+      if(d.lastHeight&&!quiet.matches&&d.lastHeight!==nextHeight){
+        const scale=Math.max(.9,Math.min(1.1,d.lastHeight/nextHeight));
+        d.animate([{transform:'scaleY('+scale+')'},{transform:'none'}],{duration:230,easing:'cubic-bezier(.32,.72,0,1)'});
+      }
+      d.lastHeight=nextHeight;
+      if(!quiet.matches)body.animate([{opacity:.3,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:210,easing:'cubic-bezier(.32,.72,0,1)'});
+    }
+    if(active){
+      const ratio=Math.max(0,Math.min(1,s.bytes/s.size)),pct=Math.floor(100*ratio);
+      $('.mc-track i',body).style.transform='scaleX('+ratio+')';
+      $('.mc-track',body).setAttribute('aria-valuenow',pct);
+      $('.mc-progress b',body).textContent=s.phase==='verifying'?tr('正在校验文件…','Verifying file…'):pct+'%';
+      $('.mc-size',body).textContent=bytes(s.bytes)+' / '+bytes(s.size);
+      $('.mc-speed',body).textContent=s.speed>0?bytes(s.speed)+'/s':'';
+      const seconds=Math.ceil((s.size-s.bytes)/s.speed);
+      $('.mc-eta',body).textContent=s.speed>0&&seconds>0&&seconds<86400&&s.bytes>2*s.speed?tr('约剩 ','About ')+fmt(seconds)+tr('',' left'):'';
+    }
+  }
+  return {settings,edit,update,showUpdate};
 })();
 

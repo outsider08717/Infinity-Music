@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Infinity Music</title>
+<link rel="stylesheet" href="fonts/misans/misans.css"><link rel="stylesheet" href="fonts/hmos/hmos.css">
 <style>@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url("fonts/inter-400.woff2") format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url("fonts/inter-500.woff2") format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url("fonts/inter-600.woff2") format("woff2")}@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url("fonts/inter-700.woff2") format("woff2")}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 :root{--c-bg:#fff;--c-fg:#1d1d1f;--c-sub:rgba(60,60,67,.6);--sb-bg:#f0f0f2;--s-fg:#1d1d1f;--s-sub:rgba(60,60,67,.55);--sbp:rgba(0,0,0,.07);--line:rgba(60,60,67,.14);--pill:rgba(120,120,128,.14);--glass:rgba(255,255,255,.55);--acc:#2f7bf6;--red:#fa2d48;--btn-bg:#000;--btn-fg:#fff;--q-bg:rgba(248,248,250,.86);--q-fg:#1d1d1f;--e:cubic-bezier(.32,.72,0,1)}
@@ -190,7 +191,7 @@ img{pointer-events:auto}
 #bpp.running path+path{d:path("M13.8 5.3 Q13.8 4 15.1 4 L16.7 4 Q18 4 18 5.3 L18 18.7 Q18 20 16.7 20 L15.1 20 Q13.8 20 13.8 18.7 Z")}
 #bpv path,#bnx path{transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){#bpp path,#lyv,#lyv.on,#lyacts,#lyv .ll2,#lyv .ltr{transition:none}}
-</style><link rel="stylesheet" href="fonts/misans/misans.css"><link rel="stylesheet" href="fonts/hmos/hmos.css"></head><body>
+</style></head><body>
 <div id="app">
 <aside id="sb"><div id="sbtop"><i class="tl" id="t_c" style="left:20px;background:#ff5f57"><svg viewBox="0 0 10 10"><path d="M3.2 3.2l3.6 3.6M6.8 3.2L3.2 6.8"/></svg></i><i class="tl" id="t_m" style="left:46px;background:#febc2e"><svg viewBox="0 0 10 10"><path d="M2.8 5h4.4"/></svg></i><i class="tl" id="t_x" style="left:72px;background:#28c840"><svg viewBox="0 0 10 10"><path d="M2.8 5h4.4M5 2.8v4.4"/></svg></i></div><nav id="nav"></nav><div id="user"></div></aside>
 <main id="main"><div id="tb"><button class="tbb" id="tbk" onclick="back()"></button><div class="tbb" id="tbp"><button id="tsh" onclick="shareCur()"></button><button id="tmo" onclick="pageMenu(event)"></button></div><label class="tbb" id="tbs"><span id="tsi"></span><input id="tq" placeholder="Search" autocomplete="off" oninput="onQ(this.value)"></label></div><div id="view"></div></main>
@@ -200,8 +201,8 @@ img{pointer-events:auto}
 <div id="qp"></div><div id="mnu"></div><div id="shd" onclick="if(event.target==this)shc()"></div><div id="toast"></div>
 </div>
 <script>
-const API='https://neteaseapienhanced.onrender.com',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],A=new Audio(),LS={},sleep=t=>new Promise(r=>setTimeout(r,t));
-let ck=localStorage.ck||'',me=ck?JSON.parse(localStorage.me||'null'):null,likes=new Set(),Q=[],qi=-1,albums=[],PLS=[],CUR=null,HIS=[],RA=true,QN='',TM,CACHE=new Map();
+const API='music://local',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],A=new Audio(),LS={},sleep=t=>new Promise(r=>setTimeout(r,t));
+let ck=!!(localStorage.ck||localStorage.musicSigned),me=ck?JSON.parse(localStorage.me||'null'):null,likes=new Set(),Q=[],qi=-1,albums=[],PLS=[],CUR=null,HIS=[],RA=true,QN='',TM,CACHE=new Map();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const img=(u,n=300)=>u?u.replace('http:','https:')+`?param=${n}y${n}`:'';
 const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
@@ -211,7 +212,27 @@ const MUT=/^\/(like|login|playlist\/tracks|artist\/sub|album\/sub|scrobble)/;
 const CACHE_TIMES=[0,1,3,10],QUALITY=['standard','exhigh','lossless','hires'];
 let cacheMinutes=CACHE_TIMES.includes(Number(localStorage.cacheMinutes))?Number(localStorage.cacheMinutes):3;
 const quality=()=>QUALITY.includes(localStorage.audioQuality)?localStorage.audioQuality:'exhigh';
-const INFLIGHT=new Map();function api(p,o={},project,retain=true){const NC=o.__nc;if(NC)delete o.__nc;const u=new URL(API+p);Object.entries(o).forEach(([k,v])=>u.searchParams.set(k,v));if(ck)u.searchParams.set('cookie',ck);const key=u.toString(),m=MUT.test(p);if(!m&&!NC){const c=CACHE.get(key);if(c){if(Date.now()-c.t<cacheMinutes*60000)return Promise.resolve(c.d);CACHE.delete(key)}}else CACHE.clear();if(!m&&!NC&&INFLIGHT.has(key))return INFLIGHT.get(key);u.searchParams.set('timestamp',Date.now());const pr=fetch(u).then(r=>r.json()).then(d=>{if(project)d=project(d);if(retain&&cacheMinutes&&!m&&!NC&&INFLIGHT.get(key)===pr){CACHE.set(key,{t:Date.now(),d});if(CACHE.size>240)CACHE.delete(CACHE.keys().next().value)}return d}).catch(()=>({}));if(!m&&!NC){INFLIGHT.set(key,pr);pr.then(()=>{if(INFLIGHT.get(key)===pr)INFLIGHT.delete(key)})}return pr}
+const INFLIGHT=new Map();
+function api(p,o={},project,retain=true){
+  const {__nc,...params}=o,mut=MUT.test(p),reuse=!mut&&!__nc;
+  const key=API+p+'?'+new URLSearchParams(params);
+  if(reuse){
+    const c=CACHE.get(key);
+    if(c&&Date.now()-c.t<cacheMinutes*60000)return Promise.resolve(c.d);
+    CACHE.delete(key);
+    if(INFLIGHT.has(key))return INFLIGHT.get(key);
+  }else if(mut){CACHE.clear();INFLIGHT.clear()}
+  const pr=sessionReady.then(()=>W.music(p,params)).then(d=>{
+    const valid=d?.code===200;
+    if(project)d=project(d);
+    if(valid&&retain&&cacheMinutes&&reuse&&INFLIGHT.get(key)===pr){
+      CACHE.set(key,{t:Date.now(),d});if(CACHE.size>240)CACHE.delete(CACHE.keys().next().value);
+    }
+    return d||{};
+  }).catch(()=>({}));
+  if(reuse){INFLIGHT.set(key,pr);pr.then(()=>{if(INFLIGHT.get(key)===pr)INFLIGHT.delete(key)})}
+  return pr;
+}
 const nm=(s,pic)=>{const a=s.ar||s.artists||[];return{id:s.id,name:s.name,ar:a.map(x=>x.name).join(' / '),arid:a[0]?.id,pic:pic||s.al?.picUrl||s.album?.picUrl,cd:s.cd,al:s.al?.id||s.album?.id,aln:(s.al||s.album||{}).name,d:s.dt||s.duration,ex:!!((s.mark||0)&1048576)}};
 function toast(m,d=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(TM);TM=setTimeout(()=>t.classList.remove('on'),d)}
 /* ---------- icons ---------- */
@@ -399,13 +420,7 @@ if(an)api('/cloudsearch',{keywords:an,type:1000,limit:6}).then(x=>{$('#m2',n).in
 /* playlist */
 // The detail response contains another track list. Cache the fields this view uses
 // and share normalized song objects with playback instead of retaining both copies.
-function playlistMeta(id){
-  return api('/playlist/detail',{id},d=>{
-    if(!d.playlist)return {};
-    const {id,name,coverImgUrl,userId,creator,specialType,trackCount}=d.playlist;
-    return {playlist:{id,name,coverImgUrl,userId,creator:{userId:creator?.userId,nickname:creator?.nickname},specialType,trackCount}};
-  });
-}
+function playlistMeta(id){return api('/playlist/detail',{id})}
 function playlistPage(id,offset){
   return api('/playlist/track/all',offset?{id,limit:800,offset}:{id,limit:800},
     d=>({songs:(d.songs||[]).map(s=>nm(s))}));
@@ -548,20 +563,9 @@ S(4).innerHTML=rowH('Music Videos',(mv.mvs||[]).map(m=>`<div class=hc style="wid
 S(5).innerHTML=rowH('Similar Artists',(sim.artists||[]).map(x=>hc(x.picUrl||x.img1v1Url,x.name,null,`go({t:'artist',id:${x.id}})`,1)).join(''));
 if(a.name)api('/cloudsearch',{keywords:a.name,type:1000,limit:8}).then(d=>{const s6=S(6);if(s6)s6.innerHTML=rowH('Artist Playlists',(d.result?.playlists||[]).map(x=>hc(x.coverImgUrl,x.name,x.creator?.nickname||'',`go({t:'playlist',id:${x.id}})`)).join(''))})};
 async function playMv(id){const d=await api('/mv/url',{id,r:1080}),u=d.data?.url;if(!u)return toast('无法播放视频');A.pause();const o=document.createElement('div');o.className='mvo';o.innerHTML=`<video src="${u.replace('http:','https:')}" controls autoplay></video>`;o.onclick=e=>{if(e.target==o)o.remove()};document.body.append(o)}
-// Keep authenticated POSTs out of URL keys and the response cache.
 async function accountRequest(route,params,login=ck){
-  try{
-    const token=typeof login==='string'&&login.match(/(?:^|;)\s*MUSIC_U=([^;]+)/);
-    if(!token)return;
-    const cookie={MUSIC_U:decodeURIComponent(token[1].trim())};
-    const csrf=login.match(/(?:^|;)\s*__csrf=([^;]+)/);
-    if(csrf)cookie.__csrf=csrf[1].trim();
-    const r=await fetch(API+route+'?timestamp='+Date.now()+'&requestId='+crypto.randomUUID(),{
-      method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({...params,cookie,noCookie:true})
-    });
-    if(r.ok)return await r.json();
-  }catch{}
+  if(!login||login!==ck)return;
+  try{await sessionReady;return await W.music(route,params)}catch{}
 }
 /* ---------- sidebar ---------- */
 let pinOwner, pinList=[], pinsAt=0;
@@ -624,25 +628,57 @@ function navMark(r){$$('.ni').forEach(e=>e.classList.toggle('on',!!r&&(e.dataset
 function pinsT(){const p=$('#pins');p.classList.toggle('c');$('#pcv').style.transform=p.classList.contains('c')?'rotate(-90deg)':''}
 function userRow(){$('#user').innerHTML=me?`<img src="${img(me.avatarUrl,100)}"><span>${esc(me.nickname)}</span>`:`<div class=av>TA</div><span>Sign In</span>`}
 let controlsReady;
-async function controls(action,el){
+async function controls(action,el,state){
   if(!controlsReady)controlsReady=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='controls.js';
     s.onload=resolve;s.onerror=reject;document.head.append(s);
   });
   try{await controlsReady}catch{controlsReady=null;toast(LANG==='zh'?'界面加载失败':'Could not open controls');return}
-  if(!el||el.isConnected)musicControls[action](el);
+  if(!el||el.isConnected)musicControls[action](el,state);
 }
 $('#user').onclick=e=>{
   const settings={i:'prefs',t:'Settings',fn:()=>controls('settings')};
   const edge=$('#user').getBoundingClientRect().top;
   if(!me)return menu([{t:'Sign In',i:'leave',fn:login},settings],14,edge-86);
-  menu([settings,{i:'world',t:'Language',sub:(LANG==='zh'?'中文':'English'),fn:()=>{menu([{t:'English',i:LANG==='en'?'ok':'',fn:()=>langSet('en')},{t:'中文',i:LANG==='zh'?'ok':'',fn:()=>langSet('zh')}],e.clientX,e.clientY-70)}},{sep:1},{i:'leave',t:'Sign Out',fn:()=>{const q=quality(),m=cacheMinutes;localStorage.clear();localStorage.audioQuality=q;localStorage.cacheMinutes=m;location.reload()},rd:1}],14,edge-145)};
+  menu([settings,{i:'world',t:'Language',sub:(LANG==='zh'?'中文':'English'),fn:()=>{menu([{t:'English',i:LANG==='en'?'ok':'',fn:()=>langSet('en')},{t:'中文',i:LANG==='zh'?'ok':'',fn:()=>langSet('zh')}],e.clientX,e.clientY-70)}},{sep:1},{i:'leave',t:'Sign Out',fn:signOut,rd:1}],14,edge-145)};
 /* ---------- login ---------- */
-async function login(){const m=$('#shd');m.innerHTML=`<div class=shc><h3>扫码登录网易云音乐</h3><div class=qrc><img id=qr style="opacity:0"><p id=qs>正在获取二维码…</p></div></div>`;m.classList.add('on');let T0;m.onclick=e=>{if(e.target==m){m.classList.remove('on');clearInterval(T0)}};const old=ck;ck='';const k=(await api('/login/qr/key')).data?.unikey;if(!k){ck=old;return $('#qs').textContent='获取失败，请重试'}
-const r=await api('/login/qr/create',{key:k,qrimg:true});$('#qr').src=r.data.qrimg;$('#qr').style.opacity=1;$('#qs').textContent='请使用网易云音乐 App 扫码';
-T0=setInterval(async()=>{const c=await api('/login/qr/check',{key:k});if(c.code==800){clearInterval(T0);$('#qs').textContent='二维码已过期，请重新打开'}else if(c.code==802)$('#qs').textContent='已扫码，请在手机上确认';else if(c.code==803){clearInterval(T0);ck=c.cookie;localStorage.ck=ck;m.classList.remove('on');boot();toast('登录成功')}},2000)}
+async function signOut(){
+  A.pause();
+  await scFlush('logout');
+  if(await W.music('/logout')!==true)return toast(LANG==='zh'?'退出失败，请重试':'Could not sign out. Try again.');
+  for(const key of ['ck','me','musicSigned'])localStorage.removeItem(key);
+  ck=false;location.reload();
+}
+let loginSeq=0;
+async function login(){
+  const m=$('#shd'),seq=++loginSeq;
+  m.innerHTML='<div class=shc><h3>扫码登录网易云音乐</h3><div class=qrc><img id=qr style="opacity:0"><p id=qs>正在获取二维码…</p></div></div>';
+  m.classList.add('on');
+  const label=$('#qs',m),qr=$('#qr',m);
+  const active=()=>seq===loginSeq&&label.isConnected&&m.classList.contains('on');
+  m.onclick=e=>{if(e.target===m){loginSeq++;shc();W.music('/login/qr/cancel')}};
+  const key=(await api('/login/qr/key')).data?.unikey;
+  if(!active())return;
+  const image=key&&(await api('/login/qr/create',{key,qrimg:true})).data?.qrimg;
+  if(!active())return;
+  if(!image){label.textContent='获取失败，请重试';return}
+  qr.src=image;qr.style.opacity=1;label.textContent='请使用网易云音乐 App 扫码';
+  for(let i=0;i<90&&active();i++){
+    await sleep(2000);if(!active())return;
+    const c=await api('/login/qr/check',{key});
+    if(!active())return;
+    if(c.code===800)break;
+    if(c.code===802)label.textContent='已扫码，请在手机上确认';
+    if(c.code===803){
+      ck=true;
+      if(c.stored)localStorage.musicSigned='1';
+      shc();boot();toast(c.stored?'登录成功':'已登录，本次凭证未能安全保存');return;
+    }
+  }
+  if(active())label.textContent='二维码已过期，请重新打开';
+}
 const shc=()=>$('#shd').classList.remove('on');
-async function boot(){const cachedUid=me?.userId;const a=await api('/user/account');if(!a.profile){if([200,301,401].includes(a.code)){ck='';me=null;PLS=[];pinList=[];pinOwner=null;localStorage.removeItem('ck');localStorage.removeItem('me');userRow();buildNav()}return}me=a.profile;if(scSong&&scUid!==me.userId){scUid=me.userId;scSeconds=0;scPos=A.currentTime}localStorage.me=JSON.stringify(me);const same=cachedUid===me.userId;if(!same){albums=[];PLS=[]}likes=new Set((await api('/likelist',{uid:me.userId})).ids||[]);userRow();await Promise.all([loadAl(),loadPls()]);buildNav();if(!same||R.cur?.t!=='home')draw(R.cur)}
+async function boot(){const cachedUid=me?.userId;const a=await api('/user/account');if(!a.profile){if([200,301,401].includes(a.code)){ck='';me=null;PLS=[];pinList=[];pinOwner=null;localStorage.removeItem('ck');localStorage.removeItem('musicSigned');localStorage.removeItem('me');likes.clear();albums=[];CACHE.clear();INFLIGHT.clear();userRow();buildNav();toast(LANG==='zh'?'登录已过期，请重新扫码':'Session expired. Please sign in again.')}return}me=a.profile;if(scSong&&scUid!==me.userId){scLoad(scSong,scSource);scPos=A.currentTime;scRunning=!A.paused&&!A.seeking&&A.readyState>=3}localStorage.me=JSON.stringify(me);const same=cachedUid===me.userId;if(!same){albums=[];PLS=[]}likes=new Set((await api('/likelist',{uid:me.userId})).ids||[]);userRow();await Promise.all([loadAl(),loadPls()]);buildNav();if(!same||R.cur?.t!=='home')draw(R.cur)}
 // The same damped step response drives scale and the transport glyphs.
 // Only the pressed surface owns an animation. Quick taps still get a short dip.
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -714,17 +750,35 @@ function skipSymbol(back){
 }
 
 /* ---------- player ---------- */
-const pl=(k,i)=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=LS[k];QN=k=='s'?'Songs':(k[0]=='p'&&PLC.name)||'';pk(i)};
-const shufK=k=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=shuffle(LS[k]||[]);pk(0)};
-async function pk(i){if(!Q.length)return;qi=(i+Q.length)%Q.length;const s=Q[qi],source=scList;if(CUR&&CUR.id!==s.id&&(!HIS.length||HIS[HIS.length-1].id!==CUR.id)){HIS.push(CUR);if(HIS.length>30)HIS.shift()}CUR=s;ui(s);const level=quality();let u=(await api('/song/url/v1',{id:s.id,level})).data?.[0]?.url;if(!u&&Q[qi]===s&&(level==='lossless'||level==='hires'))u=(await api('/song/url/v1',{id:s.id,level:'exhigh'})).data?.[0]?.url;if(Q[qi]!==s)return;if(!u)return toast('无法播放：可能需要 VIP 或重新登录');scLoad(s,source);A.src=u.replace('http:','https:');A.play()}
-const tg=()=>{if(A.src)A.paused?A.play():A.pause();else if(Q.length)pk(qi)};const prv=()=>{A.currentTime>3?scSeek(0):pk(qi-1)};
+const pl=(k,i)=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=LS[k];QN=k=='s'?'Songs':(k[0]=='p'&&PLC.name)||'';pk(i,'playlist')};
+const shufK=k=>{if(!LS[k]?.length)return;scList=k[0]==='p'?+k.slice(1):0;Q=shuffle(LS[k]||[]);pk(0,'playlist')};
+let playSeq=0,resumeAt=0;
+async function pk(i,reason='next'){
+  if(!Q.length)return;
+  const seq=++playSeq;
+  qi=(i+Q.length)%Q.length;
+  const s=Q[qi],source=scList,seek=CUR===s?resumeAt:0;
+  resumeAt=0;
+  if(CUR&&CUR.id!==s.id&&HIS.at(-1)?.id!==CUR.id){HIS.push(CUR);if(HIS.length>30)HIS.shift()}
+  A.pause();scFlush(reason);scSong=null;
+  CUR=s;ui(s);
+  const level=quality();
+  let u=(await api('/song/url/v1',{id:s.id,level})).data?.[0]?.url;
+  if(!u&&seq===playSeq&&(level==='lossless'||level==='hires'))u=(await api('/song/url/v1',{id:s.id,level:'exhigh'})).data?.[0]?.url;
+  if(seq!==playSeq||Q[qi]!==s)return;
+  if(!u){A.removeAttribute('src');A.load();return toast('无法播放：可能需要 VIP 或重新登录')}
+  scLoad(s,source);A.src=u.replace('http:','https:');
+  if(seek>0){A.currentTime=seek;scPos=seek}
+  try{await A.play()}catch(e){if(seq===playSeq&&e.name!=='AbortError')toast(LANG==='zh'?'无法播放，请重试':'Playback failed. Try again.')}
+}
+const tg=()=>{if(A.src&&scSong&&!A.error)A.paused?A.play():A.pause();else if(Q.length)pk(qi)};const prv=()=>{A.currentTime>3?scSeek(0):pk(qi-1)};
 function ui(s){$('#bi').src=img(s.pic,100);$('#bt1').innerHTML=esc(s.name)+(likes.has(s.id)?`<span style="color:#f5b301;display:flex">${ic('star',11)}</span>`:'');$('#bt2').textContent=s.ar+(s.aln?' — '+s.aln:'');$('#lvi').src=img(s.pic,700);$('#lvt').textContent=s.name;$('#lva').textContent=s.ar;
 pix(s.pic).then(d=>{if(!d||Q[qi]!==s)return;const b=bands(d);lvBg(`linear-gradient(160deg,${fit(b[0],120)} 0%,${fit(b[1],90)} 55%,${fit(b[2],56)} 100%)`)});markNow();if(LYO||window.__dlOn){lyricSync();if(LYO)lyStar()}else lyricUI?.forget();if($('#qp').classList.contains('on'))qLoad();
 if(navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:s.ar,artwork:[{src:img(s.pic,512)}]})}
 function markNow(){const s=Q[qi];$$('.tr[data-id]').forEach(e=>e.classList.toggle('now',!!s&&e.dataset.id==s.id))}
 let nbi=1;const lvBg=g=>{nbi^=1;$('#lb'+nbi).style.background=g;$('#lb'+nbi).style.opacity=1;$('#lb'+(nbi^1)).style.opacity=0};
 A.onplay=A.onpause=()=>{$('#app').classList.toggle('paused',A.paused);$('#bpp').classList.toggle('running',!A.paused);$('#bpp').setAttribute('aria-label',A.paused?'Play':'Pause');if(navigator.mediaSession)navigator.mediaSession.playbackState=A.paused?'paused':'playing'};
-A.ontimeupdate=()=>{const t=A.currentTime;scTick(t);if(window.DRAGP)return;if(A.duration)$('#bpr i').style.width=t/A.duration*100+'%'};A.onended=()=>{scFlush();if(qi+1>=Q.length&&!RA)return;pk(qi+1)};
+A.ontimeupdate=()=>{const t=A.currentTime;scTick(t);if(window.DRAGP)return;if(A.duration)$('#bpr i').style.width=t/A.duration*100+'%'};A.onended=()=>{scFlush('ended');if(qi+1>=Q.length&&!RA)return;pk(qi+1)};
 (()=>{const p=$('#bpr');let on=false;const at=e=>{const r=p.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};const paint=x=>{const i=p.querySelector('i');if(i)i.style.width=(x*100)+'%'};p.addEventListener('pointerdown',e=>{if(!A.duration)return;on=true;window.DRAGP=true;p.classList.add('drag');try{p.setPointerCapture(e.pointerId)}catch(_){}paint(at(e));e.preventDefault()});p.addEventListener('pointermove',e=>{if(on)paint(at(e))});const end=e=>{if(!on)return;on=false;window.DRAGP=false;p.classList.remove('drag');const x=at(e);if(A.duration)scSeek(x*A.duration);paint(x);try{p.releasePointerCapture(e.pointerId)}catch(_){}};p.addEventListener('pointerup',end);p.addEventListener('pointercancel',e=>{on=false;window.DRAGP=false;p.classList.remove('drag')});})();
 function lk(id,k,i){const s=(LS[k]||[])[i]||Q.find(x=>x.id==id);if(s)togLike(s)}
 async function togLike(s){if(!ck)return login();const on=!likes.has(s.id);on?likes.add(s.id):likes.delete(s.id);$$(`.tr[data-id="${s.id}"] .st`).forEach(e=>e.classList.toggle('l',on));if(Q[qi]?.id===s.id)ui(Q[qi]);const r=await api('/like',{id:s.id,like:on});if(r.code!==200){on?likes.delete(s.id):likes.add(s.id);$$(`.tr[data-id="${s.id}"] .st`).forEach(e=>e.classList.toggle('l',!on));toast('同步红心失败')}}
@@ -858,8 +912,19 @@ addEventListener('keydown',e=>{if(e.target.closest?.('dialog'))return;
   }
   if(e.target.closest?.('#lytype'))return;
   if($('#al')?.editKeys?.(e))return;if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='Escape')e.target.blur();return}if(e.code==='Space'){e.preventDefault();transport('bpp',true);tg()}else if(e.key==='Escape'){if(LYO)lyT();else if($('#qp').classList.contains('on'))qT();else back()}else if(e.ctrlKey&&e.key==='ArrowRight'){transport('bnx',true);pk(qi+1)}else if(e.ctrlKey&&e.key==='ArrowLeft'){transport('bpv',true);prv()}else if(e.ctrlKey&&e.key==='f'){e.preventDefault();$('#tq').focus()}});
-(()=>{const ms=navigator.mediaSession;if(ms){const f=(a,fn)=>{try{ms.setActionHandler(a,fn)}catch(e){}};f('play',()=>{transport('bpp',true);A.play()});f('pause',()=>{transport('bpp',true);A.pause()});f('nexttrack',()=>{transport('bnx',true);pk(qi+1)});f('previoustrack',()=>{transport('bpv',true);prv()})}})();
-$('#brp').classList.add('on');$('#brp').classList.remove('g');userRow();buildNav();go({t:'home',k:'home'},false);if(ck)boot();
+(()=>{const ms=navigator.mediaSession;if(ms){const f=(a,fn)=>{try{ms.setActionHandler(a,fn)}catch(e){}};f('play',()=>{transport('bpp',true);if(A.paused)tg()});f('pause',()=>{transport('bpp',true);A.pause()});f('nexttrack',()=>{transport('bnx',true);pk(qi+1)});f('previoustrack',()=>{transport('bpv',true);prv()})}})();
+$('#brp').classList.add('on');$('#brp').classList.remove('g');userRow();buildNav();go({t:'home',k:'home'},false);
+const sessionReady=new Promise(resolve=>requestAnimationFrame(()=>resolve(W.session(localStorage.ck||'')))).then(status=>{
+  if(status.stored){localStorage.musicSigned='1';localStorage.removeItem('ck')}
+  ck=status.signed;
+  if(!ck&&me){me=null;userRow();buildNav();toast(LANG==='zh'?'请重新扫码登录':'Please sign in again.')}
+});
+sessionReady.then(()=>{if(ck)boot();requestIdleCallback(restoreQueue,{timeout:600})});
+W.onUpdate(state=>{
+  if(state.prompt)controls('showUpdate',undefined,state);
+  else if(controlsReady)controlsReady.then(()=>musicControls.update(state));
+});
+window.addEventListener('online',()=>W.update('online').catch(()=>{}));
 
 /* ===== 预取：悬停/按下时提前请求 + 预热封面与主色，点进去瞬间命中缓存 ===== */
 (()=>{
@@ -1123,44 +1188,75 @@ function trT(){const v=document.getElementById('lyv'),b=document.getElementById(
 })();
 
 /* 听歌统计绑定实际加载的音源。暂停、卡顿不推进媒体时间，跳转单独重置起点。 */
-let scList=0,scSong,scSource,scUid,scPos=0,scSeconds=0;
+let scList=0,scSong,scSource,scUid,scPos=0,scSeconds=0,scSession,scRunning=false,scClock=0;
 function scLoad(s,source){
-  scFlush();
-  scSong=s;scSource=source||s.al||s.id;scUid=ck&&me?.userId;scPos=0;
+  scSong=s;scSource=source||0;scUid=ck&&me?.userId;scSession=crypto.randomUUID();
+  scSeconds=scPos=0;scRunning=false;scClock=performance.now();
 }
 function scTick(t){
-  if(!A.seeking&&t>scPos){scSeconds+=t-scPos;scPos=t}
+  if(!scSong||A.seeking||!scRunning)return;
+  const now=performance.now(),wall=Math.max(0,(now-scClock)/1000);
+  if(t>scPos)scSeconds+=Math.min(t-scPos,wall);
+  scClock=now;scPos=t;
+}
+function scStop(){scTick(A.currentTime);scRunning=false}
+function scStart(){
+  if(scRunning||!scSong||A.seeking||A.paused||A.readyState<3)return;
+  if(!scSession){scSession=crypto.randomUUID();scSeconds=0}
+  scPos=A.currentTime;scClock=performance.now();scRunning=true;
 }
 function scSeek(t){
-  scTick(A.currentTime);
-  A.currentTime=t;scPos=A.currentTime;
+  scStop();A.currentTime=t;scPos=A.currentTime;if(!A.seeking)scStart();
 }
-function scFlush(){
-  if(!scSong)return;
-  scTick(A.currentTime);
-  const time=scSeconds>=5?Math.round(scSeconds):0;
-  scSeconds=0;
+function scFlush(reason){
+  if(!scSong||!scSession)return;
+  scStop();
+  const s=scSong,time=Math.floor(scSeconds),session=scSession;
+  scSession=null;scSeconds=0;
   if(time<5||!scUid||scUid!==me?.userId||!ck)return;
-  const s=scSong;
-  window.winapi.listen({id:+s.id,sourceid:String(scSource),time,
-    total:Math.round(s.d/1000||A.duration||time),name:s.name,artist:s.ar,uid:scUid},ck)
-    .then(ok=>{
-      if(!ok)return;
-      for(const m of [CACHE,INFLIGHT])for(const k of m.keys())
-        if(k.startsWith(API+'/user/record?')||k.startsWith(API+'/record/recent/song?'))m.delete(k);
-      const el=document.getElementById('cpcv');
-      if(el&&el.songId===String(s.id)&&$('#shd').classList.contains('on'))creditPlays(el);
-    }).catch(()=>{});
+  return W.listen({id:+s.id,sourceid:String(scSource||s.id),source:scSource?'list':'song',time,
+    total:Math.round(s.d/1000||A.duration||time),uid:scUid,session,reason}).then(ok=>{
+    if(!ok)return;
+    for(const m of [CACHE,INFLIGHT])for(const k of m.keys())
+      if(k.startsWith(API+'/user/record?')||k.startsWith(API+'/record/recent/song?'))m.delete(k);
+    const el=document.getElementById('cpcv');
+    if(el&&el.songId===String(s.id)&&$('#shd').classList.contains('on'))creditPlays(el);
+  }).catch(()=>{});
 }
-// 原生单曲循环触发 seeking 而不触发 ended。手动回退已在 scSeek 重置过。
+A.addEventListener('playing',scStart);
+A.addEventListener('pause',scStop);
+A.addEventListener('waiting',scStop);
+A.addEventListener('error',()=>scFlush('error'));
 A.onseeking=()=>{
   const t=A.currentTime;
-  if(A.loop&&t<0.5&&scPos>1&&A.duration-scPos<1){
-    scSeconds+=Math.max(0,A.duration-scPos);scFlush();
+  if(scRunning&&A.loop&&t<0.5&&scPos>1&&A.duration-scPos<1){
+    scSeconds+=Math.min(Math.max(0,A.duration-scPos),(performance.now()-scClock)/1000);
+    scFlush('loop');
   }
-  scPos=t;
+  scRunning=false;scPos=t;
 };
-window.addEventListener('beforeunload',scFlush);
+A.onseeked=scStart;
+window.addEventListener('beforeunload',()=>scFlush('quit'));
+W.onQuit(reason=>{
+  scFlush(reason);A.pause();
+  W.finishQuit({uid:me?.userId||0,queue:Q,history:HIS,qi,name:QN,source:scList,
+    volume:A.volume,time:resumeAt||(A.ended?0:A.currentTime),repeat:RM,shuffle:SHF});
+});
+async function restoreQueue(){
+  const state=await W.restore(me?.userId||0);
+  if(!state||Q.length||playSeq||state.uid!==(me?.userId||0))return;
+  if(Number.isFinite(state.volume))volSet(state.volume);
+  if(!state.queue[state.qi])return;
+  Q=state.queue;HIS=state.history;qi=state.qi;QN=state.name;scList=state.source;
+  CUR=Q[qi];resumeAt=state.time||0;
+  if(state.shuffle){SHF=true;$('#bsh').classList.add('on');$('#bsh').classList.remove('g')}
+  if([0,2].includes(state.repeat)){
+    RM=state.repeat;RA=RM>0;A.loop=RM===2;
+    const b=$('#brp');b.classList.toggle('on',RA);b.classList.toggle('g',!RA);
+    if(A.loop)b.innerHTML+='<sup style="position:absolute;font:700 8px/1 sans-serif;top:6px;right:5px">1</sup>';
+  }
+  ui(CUR);if(CUR.d)$('#bpr i').style.width=Math.min(100,resumeAt*100000/CUR.d)+'%';
+}
 
 /* =====================================================
    My Listening Chart —— 歌单式页面 + 周/全部时间 + 播放次数
@@ -1328,7 +1424,7 @@ function langSet(l){
   var raf = 0;
   new MutationObserver(function(changes){
     if (LANG !== 'zh' || raf) return;
-    if(changes.every(m=>m.target.closest?.('#lvr,#tcur,#ttot,#bpp,#bt2')))return;
+    if(changes.every(m=>m.target.closest?.('#lvr,#tcur,#ttot,#bpp,#bt2,.mc-settings,.mc-release')))return;
     raf = requestAnimationFrame(function(){ raf = 0; langApply(); });
   }).observe(app, { childList: true, subtree: true, characterData: true });
   if (LANG === 'zh') langApply();
