@@ -1,0 +1,89 @@
+/* Local glass only. The cover and lyrics stay sharp outside this surface. */
+#mnu.player-menu{
+  width:270px;max-width:calc(100vw - 18px);max-height:calc(100vh - 18px);
+  padding:10px;border:0;border-radius:32px;
+  overflow:clip;scrollbar-width:none;overscroll-behavior:contain;
+  background:rgba(29,18,27,.665);
+  backdrop-filter:blur(19px);color:#fff;
+  box-shadow:0 9px 26px #10061628;
+  transform:none;transition:none;-webkit-app-region:no-drag
+}
+#mnu.player-menu:not(.on){pointer-events:none}
+#mnu.player-menu a{
+  height:40px;gap:14px;padding:0 14px;border-radius:17px;outline:none;
+  font-size:14.5px;line-height:1.27;letter-spacing:-.012em;font-weight:400;
+  transition:background-color 120ms ease
+}
+#mnu.player-menu a.two{height:54px}
+#mnu.player-menu a :is(div,small,span),#mnu.outputs header :is(b,small){
+  display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#mnu.player-menu a small{
+  margin-top:2px;font-size:12.5px;line-height:1.28;letter-spacing:0;opacity:.58
+}
+#mnu.player-menu a:is(:hover,:focus-visible){background-color:#ffffff1c}
+#mnu.player-menu a:active{background-color:#ffffff30;transition-duration:50ms}
+#mnu.player-menu a:focus-visible{box-shadow:inset 0 0 0 1.5px #ffffffa6}
+#mnu.player-menu hr{margin:4px 12px;background:#ffffff24}
+#mnu.player-menu.links{padding:11px 10px;border-radius:35px}
+#mnu.player-menu.links a{
+  height:60px;border-radius:25px;padding:0 21px;gap:14px;font-size:16px;
+  letter-spacing:-.02em
+}
+#mnu.player-menu.links small{font-size:13px}
+#mnu.player-menu.outputs{
+  width:350px;max-height:calc(100vh - 96px);min-height:181px;padding:17px;
+  display:flex;flex-direction:column;border-radius:47px;
+  background:linear-gradient(155deg,#c8bcc037,#c4b9aa24 32%,#efe1ff42),#2c283454;
+  box-shadow:0 14px 38px #0e08152e,inset 0 0 0 1px #ffffff4f,inset 0 1px 0 #fff6;
+  backdrop-filter:blur(26px);
+  overflow:hidden
+}
+#mnu.outputs header{
+  display:flex;gap:13px;align-items:center;flex:none;padding:4px 5px 21px;color:#fffdf8
+}
+#mnu.outputs header img{width:70px;height:70px;object-fit:cover;border-radius:10px}
+#mnu.outputs header div{min-width:0;flex:1}
+#mnu.outputs header strong{display:flex;align-items:center;gap:6px}
+#mnu.outputs header b{font-size:16.5px;font-weight:600;letter-spacing:-.022em}
+#mnu.outputs header i{
+  flex:none;font:700 9px/12px Inter,sans-serif;border-radius:2.5px;width:12px;
+  color:#343038;background:#fffdf5;text-align:center
+}
+#mnu.outputs header small{font-size:15px;opacity:.68;margin-top:1px;letter-spacing:-.018em}
+#mnu.outputs header span{
+  margin-right:9px;height:3px;width:24px;opacity:.92;
+  background:radial-gradient(circle,#fff 1px,transparent 1.4px) center/4px 3px repeat-x
+}
+#mnu.outputs section{
+  overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:6px;border-radius:27px
+}
+#mnu.outputs section p{padding:15px 19px;font-size:14px;opacity:.8}
+#mnu.outputs a{
+  position:relative;isolation:isolate;flex:none;height:51px;gap:11px;
+  background-color:#ffffff14;color:#fffdf9;border-radius:26px;letter-spacing:-.02em;
+  padding:0 19px 0 20px;font-size:16px;font-weight:500
+}
+#mnu.outputs a span{flex:1}
+#mnu.outputs a:is(:hover,:focus-visible){background-color:#ffffff28}
+#mnu.outputs a[aria-checked=true]{
+  background-color:rgba(255,252,247,.64);color:#121014;touch-action:none;cursor:ew-resize
+}
+#mnu.outputs a[aria-checked=true]::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:26px;
+  background:rgba(255,252,248,.8);clip-path:inset(0 calc(100% - 100% * var(--level,0)) 0 0)
+}
+#mnu.outputs a[aria-checked=true]:is(:hover,:focus-visible){background-color:#fffbf6c2}
+#mnu.outputs a .check{opacity:0;transform:scale(.65);transition:opacity .16s,transform .29s cubic-bezier(.25,1.48,.49,1)}
+#mnu.outputs a[aria-checked=true] .check{opacity:1;transform:none}
+#mnu.outputs[aria-busy=true] a{cursor:progress}
+@media(max-height:690px){
+  #mnu.player-menu.more{padding:6px;border-radius:26px}
+  #mnu.player-menu.more a{height:34px}
+  #mnu.player-menu.more a.two{height:47px}
+  #mnu.player-menu.more hr{margin:3px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mnu.player-menu a,#mnu.outputs a .check{transition:none}
+}

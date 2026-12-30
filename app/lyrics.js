@@ -86,6 +86,87 @@ function parse(data){
 }
 
 const pane=$('#lvr'),stage=$('#lyv');
+// Read only the already decoded cover. Keep the blur in artwork pixels, so a
+// 4K monitor and the compact player cost the same to prepare. No pixel readback.
+const covers=[$('#bi'),$('#lvi')];
+let base,overlay,fade,shownCover;
+function surface(id){
+  const c=document.createElement('canvas');
+  c.id=id;c.width=c.height=32;c.setAttribute('aria-hidden','true');
+  return c.getContext('2d',{alpha:false,willReadFrequently:true});
+}
+function tint(ctx,cover){
+  ctx.fillStyle='#302e37';ctx.fillRect(0,0,32,32);
+  if(cover){
+    ctx.save();
+    // Bleed the edges past the crop to soften white borders and type.
+    ctx.filter='blur(4.4px) saturate(170%)';
+    ctx.globalAlpha=.56;
+    ctx.drawImage(cover,-5,-5,42,42);
+    ctx.restore();
+  }
+  // Preserve the cover's local hues, but keep the lyric column legible.
+  const shade=ctx.createLinearGradient(0,0,22,21);
+  shade.addColorStop(0,'#08071000');shade.addColorStop(.48,'#0807103d');
+  shade.addColorStop(1,'#0807106b');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,32,32);
+  const footer=ctx.createLinearGradient(0,14,0,30);
+  footer.addColorStop(0,'#08051000');footer.addColorStop(1,'#08051030');
+  ctx.fillStyle=footer;ctx.fillRect(0,14,32,18);
+}
+function commitCover(progress=1){
+  if(!fade)return;
+  if(progress===1){
+    // Retain only the finished image. No second bitmap or copy at rest.
+    base.canvas.remove();
+    base=overlay;base.canvas.id='lb0';overlay=undefined;
+  }else{
+    base.globalAlpha=progress;
+    base.drawImage(overlay.canvas,0,0);
+    base.globalAlpha=1;
+  }
+  fade.onfinish=null;fade.cancel();fade=null;
+}
+function artwork(){
+  if(!visible)return;
+  const key=covers[1].getAttribute('src')||'';
+  if(shownCover===key)return;
+  const cover=key&&covers.find(c=>c.complete&&c.naturalWidth&&c.currentSrc===c.src);
+  if(key&&!cover&&covers.some(c=>!c.complete))return;
+  const next=cover?key:'';
+  if(next===shownCover)return;
+  if(!base){
+    base=surface('lb0');stage.prepend(base.canvas);
+  }
+  // On interruption the currently *visible* mix becomes the next starting
+  // frame. Only one opacity is animated. The base is opaque throughout.
+  if(fade)commitCover(fade.effect.getComputedTiming().progress??0);
+  if(shownCover===undefined||quiet.matches||document.hidden){
+    overlay?.canvas.remove();overlay=undefined;
+    tint(base,cover);
+  }else{
+    if(!overlay){
+      overlay=surface('lb1');base.canvas.after(overlay.canvas);
+    }
+    tint(overlay,cover);
+    fade=overlay.canvas.animate({opacity:[0,1]},{
+      duration:720,easing:'cubic-bezier(.28,.55,.23,1)',fill:'forwards'
+    });
+    fade.onfinish=()=>commitCover();
+  }
+  shownCover=next;
+}
+function releaseArtwork(){
+  if(!base)return;
+  if(fade){fade.onfinish=null;fade.cancel();fade=null}
+  base.canvas.remove();overlay?.canvas.remove();
+  base=overlay=shownCover=undefined;
+}
+for(const cover of covers){
+  cover.addEventListener('load',artwork);
+  cover.addEventListener('error',artwork);
+}
+const focusY=height=>height*(lyricUI.exitPlayer ? .185 : .374);
 let rows=[],focused=-1,clock=-1;
 let songId=null,epoch=0,loading=false,painted=false,visible=false,clean=0,loadedAt=0;
 let returnTo=0,drag,desktop=null,desktopIdx=-2;
@@ -120,7 +201,7 @@ function align(jump,index=focused){
   }
   arrived=index;
   const height=pane.clientHeight,start=pane.scrollTop;
-  const target=el.offsetTop-height*.374;
+  const target=el.offsetTop-focusY(height);
   if(Math.abs(target-start)<1&&!jump)return;
   pane.scrollTop=target;
   const end=pane.scrollTop,delta=end-start;
@@ -361,7 +442,7 @@ function tick(jump=false,at){
   if(!rows.length||(!visible&&!window.__dlOn))return;
   const ms=reading(at);
   const i=indexAt(rows,ms);
-  if(visible&&painted&&!document.hidden){
+  if(visible&&painted&&!document.hidden&&!lyricUI.wordsHidden){
     if(i!==focused)focus(i,jump);
     else if(i<0&&clock<0){align(true);clock=0}
     else if(jump)align(true);
@@ -378,6 +459,19 @@ function tick(jump=false,at){
     if(j!==desktopIdx){
       desktopIdx=j;desktop.i=j;W.dlData?.(desktop);
     }
+  }
+  if(lyricUI.exitPlayer){
+    // In full screen there are no spectrum bars. Native timeupdate already
+    // samples playback through static lines. Resume display-rate work early
+    // for each new line, instrumental cue or active word mask.
+    const live=visible&&painted&&!lyricUI.wordsHidden&&!document.hidden;
+    const moving=live&&((rows[i]?.rest&&!quiet.matches&&ms<rows[i].end)||
+      (ink&&ms<ink.track.at(-1).end));
+    const next=rows[i+1];
+    const near=next&&next.t-ms<=Math.max(1,A.playbackRate)*550;
+    if(!moving&&!near){frameAt=-1;return false}
+    if(at==null&&!A.paused)wakeDisplay?.();
+    return true;
   }
 }
 function prepareDesktop(){
@@ -424,6 +518,7 @@ function update(initial,first){
   clearTimeout(clean);
   const id=(CUR||Q[qi])?.id;
   visible=LYO;
+  if(visible)artwork();
   if(!window.__dlOn)desktop=null;
   if(!visible){
     clearTimeout(returnTo);stopGlide();
@@ -431,7 +526,7 @@ function update(initial,first){
     // from the parsed rows, subject to the user's cache preference.
     clean=setTimeout(()=>{
       if(visible)return;
-      reset();
+      releaseArtwork();reset();
       if(!cacheMinutes||loading||!rows.length)forget();
     },quiet.matches?0:565);
     if(!window.__dlOn)return;
@@ -492,7 +587,7 @@ function relayout(change,animate){
   let k=Math.max(0,arrived>=0?arrived:focused);
   if(browsing){
     let lo=0,hi=list.length;
-    const point=scroll+h*.374;
+    const point=scroll+focusY(h);
     while(lo<hi){
       const m=(lo+hi)>>>1;
       if(list[m].offsetTop<=point)lo=m+1;else hi=m;
@@ -501,7 +596,7 @@ function relayout(change,animate){
   }
   const anchor=list[k];
   if(!anchor){change?.();return}
-  const aim=browsing?anchor.offsetTop-scroll:h*.374;
+  const aim=browsing?anchor.offsetTop-scroll:focusY(h);
   const flip=animate&&!quiet.matches;
   let prior;
   if(flip){
@@ -649,20 +744,168 @@ function fonts(){
   if(!quiet.matches)el.animate([{opacity:0,transform:'translateY(9px) scale(.94)'},{opacity:1,transform:'none'}],
     {duration:285,easing:'cubic-bezier(.22,.88,.28,1.08)'});
 }
-addEventListener('resize',reflow);
+// During a player transition the resize owner aligns the new layout once.
+// Avoid measuring all the old word positions just before that commit.
+addEventListener('resize',()=>{
+  if(!lyricUI.wordsHidden&&!$('#app').classList.contains('player-sizing'))reflow();
+});
 document.fonts.addEventListener('loadingdone',reflow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGlide();else if(visible){reflow();tick(true)}});
 A.addEventListener('timeupdate',()=>{
   if(!visible||document.hidden||A.paused||A.readyState<=2||frameAt<0)tick();
 });
 for(const type of ['pause','seeking','seeked','loadedmetadata','ended'])A.addEventListener(type,()=>tick());
-quiet.addEventListener('change',()=>{stopGlide();clock=-1;tick(true)});
+quiet.addEventListener('change',()=>{if(quiet.matches)commitCover();stopGlide();clock=-1;tick(true)});
 lyricUI={update,tick:()=>tick(false,document.timeline.currentTime),reflow,forget,fonts,closeFonts,translate:change=>relayout(change,true)};
+
+// The cover actions are needed only after opening the lyrics surface.
+const actions=document.createElement('div');
+actions.id='lyacts';
+actions.innerHTML='<button id="lystk" class="lyb"><svg width=18 height=18 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.4l2.65 5.5 6 .88-4.35 4.25 1.03 6-5.33-2.86-5.33 2.86 1.03-6L3.35 9.78l6-.88z"/></svg></button><button id="lymore" class="lyb" aria-label="More"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><circle cx="3.6" cy="12" r="2.45"/><circle cx="12" cy="12" r="2.45"/><circle cx="20.4" cy="12" r="2.45"/></svg></button>';
+$('.lvl',stage).append(actions);
+lyStar();
+let starPulse;
+function popStar(){
+  if(quiet.matches||starPulse?.playState==='running')return;
+  starPulse=$('#lystk svg').animate([
+    {scale:1,easing:'cubic-bezier(.25,.6,.24,1)'},
+    {scale:1.22,offset:.32,easing:'cubic-bezier(.36,0,.18,1)'},
+    {scale:.952,offset:.71,easing:'ease-out'},{scale:1}
+  ],{duration:420});
+  starPulse.onfinish=()=>{starPulse=null};
+}
+$('#lystk').onclick=async e=>{
+  e.stopPropagation();
+  const s=Q[qi]||CUR;
+  if(!s)return;
+  if(!ck)return login();
+  const on=!likes.has(s.id);const r=await api('/like',{id:s.id,like:on});
+  if(r.code!==200)return toast('操作失败');
+  if(on)likes.add(s.id);else likes.delete(s.id);
+  if((Q[qi]||CUR)?.id===s.id){lyStar();popStar()}
+  toast(on?'已收藏':'已取消收藏');
+};
+// Share the same anchor, focus and dismissal rules in both layouts.
+// Keep panel code and device access out of browsing and startup.
+const byline=$('#lva'),more=$('#lymore');
+function panelLabel(){
+  byline.setAttribute('aria-label',(LANG==='zh'?'查看专辑和艺人，':'Album and artist, ')+byline.textContent);
+  more.setAttribute('aria-label',LANG==='zh'?'更多操作':'More');
+}
+lyricUI.songChanged=s=>{
+  byline.tabIndex=s?.al||s?.arid||s?.arids?.some(Boolean)?0:-1;
+  byline.setAttribute('aria-disabled',String(byline.tabIndex<0));
+  panelLabel();
+  if(playerMenu)playerMenu.track(s);
+};
+let menuRequest=0;
+const panels=()=>import('./panels.mjs');
+lyricUI.bindPanel=(el,kind)=>{
+  el.setAttribute('aria-haspopup','menu');
+  el.setAttribute('aria-expanded','false');
+  el.addEventListener('pointerdown',e=>{
+    if(e.isPrimary&&!e.button)panels().catch(()=>{});
+  },{once:true});
+  el.onclick=async e=>{
+    e.stopPropagation();
+    if(!LYO||el.getAttribute('aria-disabled')==='true')return;
+    if(menuOrigin===el){mcl();return}
+    if(kind!=='outputs'&&!CUR&&!Q[qi])return;
+    mcl(true);closeFonts();
+    const request=++menuRequest;
+    menuOrigin=el;
+    el.setAttribute('aria-expanded','true');
+    try{
+      const {open}=await panels();
+      if(request===menuRequest&&menuOrigin===el&&LYO&&el.isConnected)open(el,kind,e.detail===0);
+    }catch(error){
+      if(request!==menuRequest||menuOrigin!==el)return;
+      mcl(true);console.error(error);
+      toast(LANG==='zh'?'菜单加载失败':'Could not open menu');
+    }
+  };
+};
+byline.setAttribute('role','button');
+byline.onkeydown=e=>{
+  if(e.key!=='Enter'&&e.code!=='Space')return;
+  e.preventDefault();e.stopPropagation();
+  if(!e.repeat)byline.click();
+};
+lyricUI.bindPanel(byline,'links');
+lyricUI.bindPanel(more,'more');
+lyricUI.songChanged(CUR||Q[qi]);
+
+// The title bar is the existing draggable strip above the lyrics surface.
+const expand=document.createElement('button');
+expand.id='expandPlayer';
+expand.setAttribute('aria-keyshortcuts','F11');
+expand.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg>';
+function labelExpand(){
+  panelLabel();
+  expand.title=LANG==='zh'?'全屏播放 (F11)':'Full-screen player (F11)';
+  expand.setAttribute('aria-label',expand.title);
+}
+labelExpand();
+$('#tb').append(expand);
+let opening=false,cancelOpen=false;
+// Pointer-down gives the local module a head start without loading it for
+// someone who is only browsing the library or the lyrics.
+const loadPlayer=()=>import('./player.mjs');
+expand.addEventListener('pointerdown',e=>{
+  if(e.isPrimary&&!e.button)loadPlayer().catch(()=>{});
+},{once:true});
+expand.onclick=async()=>{
+  if(!LYO||opening||lyricUI.exitPlayer)return;
+  opening=true;cancelOpen=false;
+  try{
+    const player=await loadPlayer();
+    if(LYO&&!cancelOpen)await player.enter();
+    if(cancelOpen)await lyricUI.exitPlayer?.();
+  }catch(error){
+    console.error(error);
+    toast(LANG==='zh'?'全屏播放加载失败':'Could not open full-screen player');
+  }finally{opening=false}
+};
+lyricUI.playerKey=e=>{
+  if(e.key==='Escape'&&e.repeat)return true;
+  if(opening&&(e.key==='Escape'||e.key==='F11')){
+    e.preventDefault();if(!e.repeat)cancelOpen=true;return true;
+  }
+  if(lyricUI.exitPlayer&&e.ctrlKey&&e.key==='f'){e.preventDefault();return true}
+  if(e.key==='F11'){
+    e.preventDefault();
+    if(!e.repeat)(lyricUI.exitPlayer||expand.onclick)();
+    return true;
+  }
+  if(e.key==='Escape'&&lyricUI.exitPlayer){
+    e.preventDefault();
+    if($('#mnu').classList.contains('on'))mcl();
+    else if($('#shd').classList.contains('on'))shc();
+    else if(!closeFonts()&&!e.repeat)lyricUI.exitPlayer();
+    return true;
+  }
+  return false;
+};
+lyricUI.labelExpand=labelExpand;
 
 const style=document.createElement('style');
 style.textContent=`.ly-type{position:absolute;right:12px;top:132px;width:288px;border-radius:20px;padding:11px 20px 14px;
   -webkit-app-region:no-drag;transform-origin:88% 100%;background:var(--q-bg);color:var(--q-fg);
   backdrop-filter:blur(32px) saturate(155%);box-shadow:0 16px 46px #0004,0 3px 8px #0001,inset 0 0 0 .6px #9995}
+#lystk.on svg{fill:currentColor}
+#lb0,#lb1{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lb1{opacity:0}
+#app.lyon.returning #lyv{left:0;padding-left:221px}
+/* The whole pane moves as a unit while the viewport changes. Avoid animating
+   a different pixel blur on every line as its em size is recalculated. */
+#app.player-sizing #lvr .ll2{transition-property:opacity}
+@starting-style{#lyv.on #lyacts{opacity:0;transform:translateY(8px)}}
+#expandPlayer{position:absolute;right:20px;top:16px;width:36px;height:36px;display:grid;place-items:center;color:white;pointer-events:none;
+  border-radius:50%;background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff21,0 3px 12px #0001;
+  opacity:0;visibility:hidden;transform:scale(.92);transition:opacity .2s,transform .34s var(--e),background-color .18s,visibility 0s .2s}
+#app.lyon #expandPlayer{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
+#app.lyon #expandPlayer:hover{background:#ffffff32;transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){#expandPlayer{transition:none}}
 .ly-type header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -8px 11px}
 .ly-type h3{font-size:16px;line-height:22px;letter-spacing:-.2px;font-weight:650}
 .ly-type button{padding:7px 8px;border-radius:10px;color:var(--acc);font-size:13px;justify-self:start;transition:background-color .16s,opacity .16s}
@@ -712,6 +955,19 @@ style.textContent=`.ly-type{position:absolute;right:12px;top:132px;width:288px;b
 #lyv.scrub #lvr .ll2:is(.cur,:hover){opacity:1}
 #lyv.scrub #lvr{cursor:grab}
 #lyv.scrub #lvr:active,#lyv.scrub #lvr:active .ll2{cursor:grabbing}
+#lyv #lva[aria-disabled=false]{cursor:pointer;transform-origin:12% center;transition:opacity .16s ease}
+#lyv #lva[aria-disabled=false]:is(:hover,:focus-visible,[aria-expanded=true]){opacity:.95}
+#lyv #lva:focus-visible{outline:2px solid #fffd;outline-offset:2px;border-radius:5px}
+#lyv #lyacts .lyb{
+  background:linear-gradient(135deg,#ffffff0b,transparent 70%),#ffffff20;
+  box-shadow:inset 0 .65px .5px #ffffff1c,inset 0 -.6px .7px #0000000d;
+  padding:0;backdrop-filter:none;color:white;transition:background-color .18s
+}
+#lyv #lyacts .lyb:is(:hover,:focus-visible,[aria-expanded=true]){background-color:#ffffff34}
+#lyv #lyacts .lyb:active{background-color:#ffffff48;transition-duration:60ms}
+#lyv #lyacts #lymore svg{width:57%;height:57%}
+#lyv #lyacts #lystk svg{width:63%;height:63%}
+@media(prefers-reduced-motion:reduce){#lyv #lyacts .lyb,#lyv #lva[aria-disabled=false]{transition:none}}
 #lyv .lvl b,#lyv .lvl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media(max-height:675px){
  #lyv .lvl b,#lyv .lvl span{-webkit-line-clamp:1}

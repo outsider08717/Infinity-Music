@@ -3,11 +3,11 @@
   <h1>Infinity Music</h1>
   <p><strong>Apple Music 风格的网易云音乐客户端</strong> · 非官方</p>
   <p>
-    <a href="https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.0/Infinity-Music-2.5.0-Portable.exe"><img src="docs/showcase/portable.svg" alt="下载便携版，免安装" width="136"></a>
+    <a href="https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/Infinity-Music-2.5.1-Portable.exe"><img src="docs/showcase/portable.svg" alt="下载便携版，免安装" width="136"></a>
     &nbsp;
-    <a href="https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.0/Infinity-Music-2.5.0-Setup.exe"><img src="docs/showcase/setup.svg" alt="下载安装版，可创建快捷方式" width="136"></a>
+    <a href="https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/Infinity-Music-2.5.1-Setup.exe"><img src="docs/showcase/setup.svg" alt="下载安装版，可创建快捷方式" width="136"></a>
   </p>
-  <p>Windows 10/11 x64 · <a href="https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.0">2.5.0 更新</a> · <a href="https://qm.qq.com/q/nF1Rk7N8yW">QQ 反馈群</a></p>
+  <p>Windows 10/11 x64 · <a href="https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.1">2.5.1 更新</a> · <a href="https://qm.qq.com/q/nF1Rk7N8yW">QQ 反馈群</a></p>
   <p>喜欢 Infinity Music？点右上角的 <strong>☆ Star</strong> 支持项目。</p>
 </div>
 
@@ -18,13 +18,26 @@
 
 ## 下载与登录
 
-1. **下载一个版本。** 第一次用，推荐 [便携版 Portable.exe](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.0/Infinity-Music-2.5.0-Portable.exe)，双击就能打开。想选安装目录、创建桌面快捷方式，选 [安装版 Setup.exe](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.0/Infinity-Music-2.5.0-Setup.exe)。
+1. **下载一个版本。** 第一次用，推荐 [便携版 Portable.exe](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/Infinity-Music-2.5.1-Portable.exe)，双击就能打开。想选安装目录、创建桌面快捷方式，选 [安装版 Setup.exe](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/Infinity-Music-2.5.1-Setup.exe)。
 2. **扫码登录。** 打开客户端，点左下角 **Sign In**，在菜单里再选 **Sign In**，用网易云音乐 App 扫码并确认。登录后就能看到自己的歌单、红心和听歌排行。
 3. **切换中文。** 点左下角头像 → **Language** → **中文**。
 
 也可以在 [Releases → 最新版](https://github.com/outsider08717/Infinity-Music/releases/latest) 的 **Assets** 中找文件名以 `Portable.exe` 或 `Setup.exe` 结尾的文件。升级前先完全退出旧版。如果仍在后台运行，右键系统托盘里的 Infinity Music 图标，选「退出」。
 
-> 登录可选。你可以先搜索歌曲、浏览专辑和试听。2.5.0 由本机直接连接网易云，登录凭证由 Windows 加密保存。[数据与账号](docs/guide.md#数据与账号)
+> 登录可选。你可以先搜索歌曲、浏览专辑和试听。客户端由本机直接连接网易云，登录凭证由 Windows 加密保存。[数据与账号](docs/guide.md#数据与账号)
+
+## 2.5.1 · 全屏播放与音频输出
+
+点播放条上的封面，再按 **F11**。左侧是封面和播放控制，右侧是歌词或待播队列。切歌时，背景色随新封面过渡。
+
+[![全屏播放器，封面和双语歌词](docs/2.5.1/player.png)](docs/2.5.1.md)
+
+- **点歌手名**，可以查看专辑、进入艺人页。合作歌曲会列出可跳转的每位艺人。
+- **点封面旁的「…」**，在悬浮菜单里收藏、加入歌单、设为下一首或调整歌词字体。
+- **点全屏右上角的音频输出图标**，可以单独为 Infinity Music 选择耳机或扬声器。拖动已选设备的音量条即可调节音量。
+- **随机播放修复**，手动点歌后继续随机。关闭随机时，当前歌曲保持不变，后面按原列表顺序播放。
+
+[查看图文说明](docs/2.5.1.md) · [操作与快捷键](docs/guide.md) · [更新日志](CHANGELOG.md)
 
 ## 2.5.0 有什么新变化
 
@@ -56,11 +69,11 @@
 
 **Windows 提示无法验证发布者，怎么办？**
 
-2.5.0 的安装版和便携版均无 Windows 代码签名。请先暂停运行，确认下载来自本仓库的 [Releases](https://github.com/outsider08717/Infinity-Music/releases/latest)，再按[校验步骤](docs/guide.md#校验下载文件)核对 SHA-256。校验值不一致时请勿运行，无需关闭系统防护。
+2.5.1 的安装版和便携版均无 Windows 代码签名。请先暂停运行，确认下载来自本仓库的 [Releases](https://github.com/outsider08717/Infinity-Music/releases/latest)，再按[校验步骤](docs/guide.md#校验下载文件)核对 SHA-256。校验值不一致时请勿运行，无需关闭系统防护。
 
 **为什么第一次打开首页或搜索要等一会儿？**
 
-2.4.57 需要等待远端服务唤醒。2.5.0 直接连接网易云，仍需网络和可用的服务端接口。如果持续空白，请检查网络并反馈出现问题的页面。
+2.4.57 需要等待远端服务唤醒。从 2.5.0 起，客户端直接连接网易云，仍需网络和可用的服务端接口。如果持续空白，请检查网络并反馈出现问题的页面。
 
 **有 iOS 版吗？**
 

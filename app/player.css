@@ -1,0 +1,166 @@
+/* Only loaded when the full-screen player is opened. The same controls and
+   artwork stay live in both layouts. One unit = 1% of the fitted composition. */
+#app.immersive{
+  --u:min(1vw,1.64vh,22px);
+  --frame:min(100vw,190vh,2520px);
+  --deck:calc(32.8 * var(--u));
+  --art:calc(29.8 * var(--u));
+  --left:calc(50vw - var(--frame) / 4 - var(--deck) / 2);
+  --top:calc(50vh - var(--u) * 24);
+  --edge:clamp(9px,1vw,20px);
+  --tool:clamp(36px,3.65vw,48px);
+  --metal:inset 0 0 0 1px #ffffff25,inset 0 1px 1px #ffffff0a,0 3px 12px #0001;
+  transition:none
+}
+#app.immersive #main,#app.immersive #nav,#app.immersive #user{visibility:hidden}
+#app.immersive #expandPlayer{display:none}
+#app.immersive #sb{background:transparent;pointer-events:none;transition:none}
+#app.immersive #sbtop{
+  position:fixed;inset:0 0 auto;height:calc(var(--tool) + 2 * var(--edge));pointer-events:auto;color:white
+}
+:fullscreen #app.immersive #sbtop{-webkit-app-region:no-drag}
+#app.immersive .tl{top:calc(var(--edge) + var(--tool)/2 - 7px)}
+#app.immersive :is(#playerTools,#vol,.brt){
+  display:flex;align-items:center;position:fixed;height:var(--tool);padding:0;
+  background:#ffffff0e;box-shadow:var(--metal);border-radius:99px;
+  backdrop-filter:none;pointer-events:auto;opacity:1;transform:none;transition:none
+}
+#app.immersive #playerTools{left:106px;top:var(--edge);background:#ffffff17}
+#app.immersive :where(#playerTools,.brt,#vol) button{
+  color:#ffffffe0;display:grid;place-items:center;width:var(--tool);height:var(--tool);
+  border-radius:50%;transition:background-color .16s,color .15s
+}
+#app.immersive :where(#playerTools,.brt,#vol,#lyacts,.bcn) button:hover{background:#ffffff20;color:white}
+#app.immersive :where(#playerTools,.brt,#vol,#lyacts,.bcn) button:enabled:active{background-color:#ffffff36;color:#fff;transition-duration:65ms}
+#app.immersive button:focus-visible,#app.immersive [role=slider]:focus-visible{outline:2px solid white;outline-offset:2px}
+#app.immersive #vol{
+  inset:var(--edge) var(--edge) auto auto!important;width:clamp(205px,22vw,306px);
+  color:white;padding:0 6px 0 12px;gap:8px
+}
+#app.immersive #vol #vi{
+  color:#9cdb83;display:grid;place-items:center;flex:none;width:var(--tool);
+  margin-inline:calc(11px - var(--tool) / 2)
+}
+#app.immersive #vol #vi:is(:hover,[aria-expanded=true]){color:#bcffa4;background:#ffffff1e}
+#app.immersive #vol:has(#bvl[aria-pressed=true]) #vi:not(:hover,[aria-expanded=true]){color:#ffffff70}
+#app.immersive #vsl{position:relative;height:6px;background:#ffffff42;touch-action:none;margin:0 6px 0 12px}
+#app.immersive #vsl::after{content:'';position:absolute;inset:-12px -5px}
+#app.immersive #vsl i{background:white;position:relative}
+#app.immersive #vsl i::after{
+  content:'';position:absolute;right:-10px;top:-3px;width:21px;height:12px;border-radius:6px;
+  background:#fff;box-shadow:0 1px 5px #0003;transition:scale .2s var(--e)
+}
+#app.immersive #vsl:is(:hover,:active) i::after{scale:1.12}
+
+#app.immersive #lyv{inset:0;transition:none;transform:none}
+#app.immersive .lvc{padding:0;display:block}
+#app.immersive .lvl{position:absolute;left:var(--left);top:var(--top);width:var(--deck)}
+#app.immersive #lvi{
+  display:block;margin:0 auto;width:var(--art);height:var(--art);
+  border-radius:calc(1.08 * var(--u));box-shadow:0 2px 7px #0003
+}
+#app.immersive #lvi:is(:not([src]),[src=""]){visibility:hidden}
+#app.immersive .lvl:has(#lvi:is(:not([src]),[src=""]))::before{
+  content:'♫';font-size:calc(9 * var(--u));position:absolute;left:calc(1.5 * var(--u));display:grid;place-items:center;
+  color:#ffffff66;width:var(--art);height:var(--art);border-radius:calc(1.08 * var(--u));background:#ffffff0d
+}
+#app.immersive #lyv :is(#lvt,#lva){
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding-right:calc(7.1 * var(--u));line-height:calc(2.3 * var(--u));letter-spacing:-.02em
+}
+#app.immersive #lvt{font-weight:600;margin-top:calc(3 * var(--u));font-size:calc(1.72 * var(--u))}
+#app.immersive #lvt:empty::before{content:'Infinity Music'}
+#app.immersive #lva{font-size:calc(1.55 * var(--u));opacity:.67}
+#app.immersive #lyacts{top:calc(33.65 * var(--u));right:0;gap:calc(.6 * var(--u))}
+#app.immersive #lyacts .lyb{
+  width:calc(2.85 * var(--u));height:calc(2.85 * var(--u));padding:0
+}
+#app.immersive #lyacts svg{width:62%;height:auto}
+#app.immersive .ly-type{top:auto;bottom:calc(9 * var(--u));right:0;z-index:5}
+
+/* The compact bottom bar becomes the left transport. */
+#app.immersive #bar{
+  left:var(--left);right:auto;top:calc(var(--top) + 40.7 * var(--u));bottom:auto;
+  width:var(--deck);height:auto;flex-direction:column-reverse;align-items:stretch;
+  background:none;backdrop-filter:none;box-shadow:none;transition:none;color:#ffffffd9;--c-fg:#fff
+}
+#app.immersive :is(#bcov,.bt,#bll,#bmn),#app.immersive #bar::after{display:none}
+#app.immersive .bm{padding:0;flex:none;height:calc(3.4 * var(--u))}
+#app.immersive #bpr{
+  inset:0 0 auto;height:calc(.7 * var(--u));border-radius:99px;background:#ffffff40;
+  transition:background-color .18s,scale .24s var(--e)
+}
+#app.immersive #bpr:is(:hover,.drag){scale:1 1.24;background:#ffffff59}
+#app.immersive #bpr i{border-radius:inherit;background:white;opacity:.83}
+#app.immersive #bpr i::after{display:none}
+#app.immersive #btime{
+  inset:calc(1.55 * var(--u)) 0 auto;justify-content:space-between;
+  font-size:max(10px,calc(1.06 * var(--u)));letter-spacing:0;color:#ffffffa6;opacity:1
+}
+#app.immersive #btime b{font-weight:500}
+#app.immersive #btime i{display:flex;align-items:center;gap:4px;position:absolute;left:50%;transform:translateX(-50%);opacity:.86;font-size:.94em}
+#app.immersive .bcn{padding:0;justify-content:space-between;width:100%;gap:0}
+#app.immersive .bcn button{
+  width:calc(4.4 * var(--u));height:calc(4.4 * var(--u));border-radius:50%;
+  padding:0;transition:background-color .2s,opacity .2s
+}
+#app.immersive .bcn :is(#bsh,#brp){width:calc(3.1 * var(--u));height:calc(3.1 * var(--u));opacity:.84}
+#app.immersive .bcn .on{color:white;background:#ffffff16;opacity:1}
+#app.immersive .bcn :is(#bpv,#bnx) svg{stroke:none}
+#app.immersive .bcn svg{width:89%;height:auto}
+#app.immersive .bcn .g svg,#app.immersive .bcn .on svg{width:69%}
+#app.immersive #bpp{color:white}
+#app.immersive #bpp svg{width:94%}
+
+/* The current line starts just below the top quarter. */
+#app.immersive :is(#lvr,#qp){
+  position:absolute;top:9vh;left:calc(50% + var(--frame) * .02);
+  height:82vh;width:calc(var(--frame) * .409);padding:0 4px;
+  mask-image:linear-gradient(transparent,#0002 11%,#000 22%,#000 83%,transparent)
+}
+#app.immersive #lvr::after{height:86%}
+#app.immersive #lvr .ll2{
+  font-size:calc(2.78 * var(--u) * var(--ly-scale,1));
+  line-height:1.22;letter-spacing:-.025em;padding:calc(2.74 * var(--u)) 0
+}
+#app.immersive #lvr .ll2.cjk{line-height:1.36;letter-spacing:0}
+#app.immersive #lvr .ltr{font-size:.57em;line-height:1.36;margin-top:.45em;letter-spacing:0}
+/* Reuse a fixed blur kernel across font changes and native resizes. The
+   adjacent line stays readable through contrast, without a subpixel blur. */
+#app.immersive #lyv:not(.scrub) #lvr .ll2:not(.cur,.note,.approach,.near){filter:blur(3px)}
+#app.immersive #lyv:not(.scrub) #lvr .ll2.near{opacity:.53;filter:none}
+#app.immersive #lyv:not(.scrub) #lvr .ll2.approach{filter:none}
+#app.immersive #qp{
+  background:none;backdrop-filter:none;box-shadow:none;bottom:auto;right:auto;
+  mask-image:linear-gradient(transparent,#000 6%,#000 93%,transparent);
+  color:white;padding:5vh 0;transform:none;transition:none;visibility:hidden;scrollbar-width:none
+}
+#app.immersive #qp.on{visibility:visible}
+#app.immersive #qp .qr{border-radius:13px;padding:9px 14px}
+#app.immersive #qp .qr.cur{background:#ffffff1c}
+#app.immersive #qp .qr.cur b{color:white}
+#app.immersive #qp .qr b{font-size:clamp(15px,1.58vw,26px)}
+#app.immersive #qp .qr span{font-size:clamp(13px,1.32vw,20px)}
+#app.immersive #qp .qr img{width:clamp(44px,5vw,76px);height:auto;aspect-ratio:1;object-fit:cover}
+#app.immersive .brt{bottom:var(--edge);right:var(--edge);width:auto;gap:0}
+#app.immersive .brt button.on{background:#ffffffe0;color:#26262a}
+#app.immersive .brt button.on:hover{background:#fff}
+#app.immersive .brt #lyhint{
+  opacity:1;pointer-events:auto;position:absolute;right:calc(100% + 8px);left:auto!important;
+  top:0!important;transform:none;width:auto;height:auto;transition:none
+}
+#app.immersive #lyhint #ltrb{background:#ffffff10;box-shadow:var(--metal);backdrop-filter:none}
+#app.immersive #lyhint #ltrb:hover{background:#ffffff2a}
+#app.immersive #lyhint #ltrb.on{background:#ffffffe0;color:#26262a}
+#app.immersive.solo{--left:calc(50vw - var(--deck)/2)}
+#app.immersive:is(.solo,.lineup) #lvr{visibility:hidden}
+#app.immersive:is(.solo,.lineup) #lyhint{display:none}
+@media(max-aspect-ratio:1/1){
+  #app.immersive{--u:min(1.46vw,1vh,20px);--frame:100vw;--top:calc(30vh - 24 * var(--u));--left:calc(50vw - var(--deck)/2)}
+  #app.immersive.solo{--top:calc(50vh - 24 * var(--u))}
+  #app.immersive :is(#lvr,#qp){left:10vw;top:57vh;width:80vw;height:35vh}
+  #app.immersive #lvr .ll2{font-size:calc(3.35 * var(--u) * var(--ly-scale,1));padding:calc(1.85 * var(--u)) 0}
+}
+@media(prefers-reduced-motion:reduce){
+  #app.immersive :is(button,#bpr,#vsl i::after,#btime){transition:none!important}
+}

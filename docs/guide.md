@@ -15,18 +15,35 @@
 
 ## 歌词与快捷键
 
-点播放条封面打开全屏歌词。有逐字时间信息时歌词会逐字亮起，其他歌曲按行高亮。支持翻译、拖动浏览和点击跳转。点播放栏或封面旁的 **… → Font Settings / 字体设置**，可调整字号（75%–160%）和主歌词粗细（400–900）。点「还原」回到 100% 和 700。2.5.0 退出登录后保留字体及本地歌单排序。
+点播放条封面打开播放页。有逐字时间信息时歌词会逐字亮起，其他歌曲按行高亮。支持翻译、拖动浏览和点击跳转。点播放栏或封面旁的 **… → Font Settings / 字体设置**，可调整字号（75%–160%）和主歌词粗细（400–900）。点「还原」回到 100% 和 700。退出登录后保留字体及本地歌单排序。
+
+点播放页右上角的双箭头或按 **F11** 进入全屏播放。左上角的双窗口按钮可以在系统全屏和窗口播放之间切换，点旁边的 **×** 返回普通播放页。红色窗口按钮仍然是关闭到托盘。
+
+普通播放页和全屏播放都会用当前专辑封面生成虚化背景。连续切歌时，颜色从当前画面自然过渡到新封面。没有封面时会显示深色背景。系统设置为减少动态效果时，背景会直接切换。
+
+在普通播放页、窗口播放或全屏播放中，点歌名下方的歌手名，选择 **前往专辑** 或 **前往艺人**。有多位艺人时可分开选择。若曲源没有提供对应页面，菜单会省略该项。点封面旁的 **…** 打开更多操作。按 ↑ 或 ↓ 选择，按 Enter 确认，按 Esc 或点空白处收起。
+
+开启随机播放后，手动选择的歌曲会先播放，列表里的其余歌曲重新随机排列。关闭随机会保留当前歌曲并恢复原列表顺序。随机和循环可以分别设置。
+
+点循环按钮可切换列表循环、单曲循环和关闭循环。双箭头中间出现「1」时，当前歌曲会重复播放。
+
+全屏时，右上角可以拖动音量或点击扬声器静音。右下角可开关翻译、隐藏歌词只看封面或打开播放队列。全屏首次打开时默认显示可用的译文，退出后恢复普通播放页的翻译设置。
+
+全屏和窗口播放时，点右上角音量条左侧的 **音频输出**，选择 Windows 已连接的设备。对勾标出当前输出，拖动已选行内的亮色填充可以调节应用音量。选择「系统默认输出」后跟随 Windows。切到其他设备只影响 Infinity Music，退出程序后重新打开会使用系统默认输出。如列表中缺少耳机，请先在 Windows 中连接设备。
+
+[查看全屏播放、歌手菜单和音频输出截图](2.5.1.md)
 
 用播放条的 **…** → **Desktop Lyrics / 桌面歌词** 打开独立的置顶窗口，拖动来调整位置，右键可调字号或切换翻译。
 
 | 按键 | 操作 |
 | --- | --- |
 | `Space` | 播放或暂停 |
+| `F11` | 在播放页进入或退出全屏播放 |
 | `Ctrl` + `←` / `→` | 上一首或下一首 |
 | `Ctrl` + `F` | 聚焦当前页面的搜索框 |
 | `Shift` + 点击 | 在多选模式下，从上一首勾选的歌连续选到当前歌曲 |
 | `Ctrl` + `A` | 在多选模式中全选或取消全选已加载的结果 |
-| `Esc` | 退出多选、关闭歌词或队列，也可返回上一页 |
+| `Esc` | 关闭当前菜单或面板，退出全屏播放，关闭播放页或队列，也可返回上一页 |
 
 在搜索框里输入时，先按 `Esc` 移开焦点，再使用列表快捷键。
 
@@ -44,25 +61,25 @@
 
 ## 校验下载文件
 
-2.5.0 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.0)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.0/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
+2.5.1 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.1)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
 
 **便携版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.5.0-Portable.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.5.1-Portable.exe -Algorithm SHA256
 ```
 
 **安装版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.5.0-Setup.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.5.1-Setup.exe -Algorithm SHA256
 ```
 
 将输出的 `Hash` 与 `SHA256SUMS.txt` 中同一文件名旁的值逐位比较，英文字母大小写不影响比对。校验只能确认下载文件与发布文件一致。若数值不同或对来源有疑问，请勿运行。
 
 ## 数据与账号
 
-不登录也可以浏览和搜索。2.5.0 直接连接网易云服务，不需要本地 HTTP 端口或单独安装 Node.js。首次升级时会把旧版登录信息迁移到 Windows 加密存储。若凭证已过期，请重新扫码。账号信息不会交给更新服务器。
+不登录也可以浏览和搜索。从 2.5.0 起，客户端直接连接网易云服务，不需要本地 HTTP 端口或单独安装 Node.js。首次升级时会把旧版登录信息迁移到 Windows 加密存储。若凭证已过期，请重新扫码。账号信息不会交给更新服务器。
 
 系统托盘退出后再打开应用会恢复之前的队列和进度，等待你按播放。若原来仍在运行旧版，请先从托盘彻底退出。
 
@@ -89,6 +106,9 @@ Get-FileHash -LiteralPath .\Infinity-Music-2.5.0-Setup.exe -Algorithm SHA256
 | [desktop/updater.cjs](../desktop/updater.cjs) | 版本检查、提醒与更新调度 |
 | [app/listen.cjs](../app/listen.cjs) | 听歌记录提交与回执检查 |
 | [app/lyrics.js](../app/lyrics.js) | 逐字歌词、翻译定位与字体设置 |
+| [app/player.mjs](../app/player.mjs) 和 [样式](../app/player.css) | 全屏与窗口播放、播放控制和布局切换 |
+| [app/panels.mjs](../app/panels.mjs) 和 [样式](../app/panels.css) | 歌手、专辑和更多操作菜单 |
+| [app/output.mjs](../app/output.mjs) | 音频设备选择、音量和设备断开处理 |
 | [app/reorder.js](../app/reorder.js) | 侧栏歌单拖动排序 |
 | [app/desklyrics.html](../app/desklyrics.html) | 桌面歌词 |
 | [package.json](../package.json) | 启动与打包配置 |

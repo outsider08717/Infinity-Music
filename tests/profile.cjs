@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {spawnSync,spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const folder=path.join(root,'.local');
-const bundle=path.join(root,'dist','win-unpacked','resources','app.asar');
+const bundle=process.env.PLAYER_ASAR||path.join(root,'dist','win-unpacked','resources','app.asar');
 if(!process.versions.electron){
   fs.mkdirSync(folder,{recursive:true});
   const profile=fs.mkdtempSync(path.join(folder,'profile-'));
@@ -50,7 +50,7 @@ if(!process.versions.electron){
           assert.equal(encrypted.includes('test-only'),false);
           if(stage==='migrate'){
             win.setBounds({x:80,y:80,width:950,height:650});
-            await js("Q=[{id:11,name:'Test',ar:'Test',d:123000,pic:''}];qi=0;CUR=Q[0];HIS=[{id:12}];resumeAt=42;volSet(.45);lyT()");
+            await js("Q=[{id:5},{id:11,name:'Test',ar:'Test',d:123000,pic:''},{id:9}];qi=1;CUR=Q[qi];HIS=[{id:12}];resumeAt=42;volSet(.45);rptT();shufQ();lyT()");
             await sleep(650);
             assert.ok(await js("document.querySelector('#lvr').textContent.includes('測試')"));
             assert.equal(await js("document.querySelector('#lvr').style.getPropertyValue('--ly-scale')"),'1.2');
@@ -59,7 +59,13 @@ if(!process.versions.electron){
             const exit=await new Promise(resolve=>child.once('exit',resolve));
             assert.equal(exit,0);assert.equal(second,1);
           }else{
+            // Queue recovery is scheduled at idle, with a 600 ms timeout, then
+            // crosses IPC and reads the profile asynchronously.
+            for(let round=0;round<60&&!await js("!!Q[qi]");round++)await sleep(50);
             assert.deepEqual(await js("[Q[0]?.id,HIS[0]?.id,qi,resumeAt,A.volume,A.paused]"),[11,12,0,42,.45,true]);
+            assert.deepEqual(await js("[RM,A.loop,!!$('#brp.one .repeat-one'),$('#brp').getAttribute('aria-label')]"),[2,true,true,'单曲循环']);
+            assert.equal(await js("SHF&&$('#bsh').getAttribute('aria-pressed')==='true'"),true);
+            assert.deepEqual(await js("shufQ();[SHF,Q.map(s=>s.id),qi,CUR===Q[qi],A.paused,RM]"),[false,[5,11,9],1,true,true,2]);
             assert.equal(win.getNormalBounds().width,950);
           }
         }

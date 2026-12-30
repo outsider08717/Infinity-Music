@@ -2,7 +2,7 @@
 const {app,BrowserWindow,session,safeStorage}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
-const filename=process.env.OLD_ASAR||path.join(root,'dist','win-unpacked','resources','app.asar');
+const filename=process.env.OLD_ASAR||process.env.PLAYER_ASAR||path.join(root,'dist','win-unpacked','resources','app.asar');
 const bench=process.argv.includes('--bench');
 const old=!!process.env.OLD_ASAR;
 const online=process.argv.includes('--online');
