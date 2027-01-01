@@ -177,9 +177,9 @@ function mount(){
     e.preventDefault();e.stopPropagation();
     volSet(e.key==='Home'?0:e.key==='End'?1:A.volume+(['ArrowLeft','ArrowDown'].includes(e.key)?-.05:.05));
   },{signal});
-  A.addEventListener('volumechange',sound,{signal});
-  A.addEventListener('loadedmetadata',qualityLabel,{signal});
-  A.addEventListener('emptied',qualityLabel,{signal});
+  mediaEvents.addEventListener('volumechange',sound,{signal});
+  mediaEvents.addEventListener('loadedmetadata',qualityLabel,{signal});
+  mediaEvents.addEventListener('emptied',qualityLabel,{signal});
   document.addEventListener('fullscreenchange',onChange,{signal});
   sound();qualityLabel();
 }

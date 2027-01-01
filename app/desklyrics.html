@@ -23,7 +23,7 @@ body{
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 20%,#000 80%,transparent 100%);
   mask-image:linear-gradient(180deg,transparent 0,#000 20%,#000 80%,transparent 100%);
 }
-#list{width:100%;text-align:center;will-change:transform;transition:transform .52s cubic-bezier(.32,.72,0,1)}
+#list{position:relative;width:100%;text-align:center;will-change:transform;transition:transform .52s cubic-bezier(.32,.72,0,1)}
 .ln{
   font-size:var(--sz,26px);font-weight:700;line-height:1.32;letter-spacing:.2px;
   padding:8px 0;opacity:.34;white-space:normal;overflow:visible;word-break:break-word;
@@ -41,80 +41,103 @@ body{
   -webkit-text-stroke:0;
 }
 body.tr .ln.cur .tr{opacity:.85}
-#empty{font-size:16px;font-weight:500;opacity:.5;padding-top:80px}
+#empty{font-size:18px;font-weight:600;opacity:.9;line-height:1.4;display:grid;place-content:center;height:100vh;text-shadow:0 1px 4px #000b}
+.lyric,#empty span{cursor:pointer}
+.ln:not(.cur) .tr,body:not(.tr) .tr{pointer-events:none}
 
 /* 点击后出现的边框与控制 */
 #frame{
-  position:fixed;inset:0;z-index:3;border-radius:14px;pointer-events:none;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 0 0 3px rgba(0,0,0,.18);
-  opacity:0;transition:opacity .26s var(--e,cubic-bezier(.32,.72,0,1));
+  position:fixed;inset:1px;z-index:0;border-radius:21px;pointer-events:none;
+  background:linear-gradient(170deg,rgba(47,47,53,.82),rgba(22,22,26,.75));
+  box-shadow:inset 0 0 0 1px #ffffff42,0 0 0 1px #0002;
+  opacity:0;transition:opacity .2s ease;
 }
 body.panel #frame{opacity:1}
-#hud{
-  position:fixed;top:9px;right:10px;z-index:4;display:flex;gap:6px;
+#wrap{transition:transform .3s cubic-bezier(.32,.72,0,1)}
+body.panel #wrap{
+  transform:translateY(8px);
+  mask-image:linear-gradient(transparent 28px,#000 50px,#000 calc(100% - 52px),transparent calc(100% - 8px));
+}
+#hud,#transport{
+  position:fixed;top:15px;right:14px;z-index:4;display:flex;gap:6px;
   opacity:0;transform:translateY(-6px) scale(.96);pointer-events:none;
   transition:opacity .22s ease,transform .3s cubic-bezier(.32,1.2,.4,1);
 }
-body.panel #hud{opacity:1;transform:none;pointer-events:auto}
-#hud button{
+body.panel #hud,body.panel #transport{opacity:1;transform:none;pointer-events:auto}
+#hud button,#transport button{
   width:28px;height:28px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   color:rgba(255,255,255,.95);background:rgba(30,30,34,.6);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.24),0 2px 10px rgba(0,0,0,.3);
   transition:background-color .18s ease,scale .355s linear(0,0.0714,0.2354,0.4322,0.6226,0.7841,0.9076,0.9923,1.0432,1.0675,1.0729,1.0666,1.0541,1.0396,1.0259,1.0145,1.0058,1,0.9965,0.995,0.9947,0.9952,0.9962,0.9972,1);font-size:12px;font-weight:700;
 }
-#hud button:hover{background:rgba(58,58,64,.78)}
-#hud button:active{scale:.87;transition:scale .085s ease-out}
-@media(prefers-reduced-motion:reduce){#hud button,#hud button:active{scale:1;transition:none}}
+#hud button:hover{background:rgba(82,82,88,.84)}
+#hud button:active,#transport button:active{scale:.87;transition:scale .085s ease-out}
 #hud button.on{background:rgba(250,45,72,.94);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),0 3px 12px rgba(250,45,72,.42)}
-#hud svg{display:block}
+#transport{
+  top:8px;right:0;left:0;width:max-content;margin:auto;align-items:center;gap:7px;
+  padding:4px 9px;border-radius:24px;background:rgba(24,24,28,.69);
+  box-shadow:inset 0 0 0 .75px #ffffff40,0 3px 11px #0002;
+}
+#transport button{width:34px;height:34px;box-shadow:none;background:transparent}
+#transport button:hover{background:#fff2}
+#transport #toggle{background:white;color:#212125}
+#transport #toggle:hover{background:#e8e8eb}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+button svg{display:block}
+#toggle svg{grid-area:1/1;transition:opacity .14s,transform .24s cubic-bezier(.32,.72,0,1)}
+#toggle.playing .play,#toggle:not(.playing) .pause{opacity:0;transform:scale(.7)}
+@media(max-width:470px){
+  #transport{right:auto;left:9px;gap:1px;padding-inline:4px}
+  #hud{right:10px;gap:4px}
+}
+@media(max-height:170px){
+  body.panel #wrap{transform:translateY(16px);mask-image:linear-gradient(transparent 24px,#000 40px,#000 calc(100% - 26px),transparent calc(100% - 14px))}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  #hud button:active,#transport button:active{scale:1}
+}
 </style>
 </head>
 <body>
 <div id="wrap"><div id="list"></div></div>
 <div id="frame"></div>
-<div id="hud">
+<div id="transport" inert>
+  <button id="previous" title="上一首"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round"><path d="M20 5 11 12 20 19Z M11 5 2 12 11 19Z"/></svg></button>
+  <button id="toggle" title="播放"><svg class="play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round"><path d="M7 4 20 12 7 20Z"/></svg><svg class="pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="5" height="16" rx="1.6"/><rect x="13.5" y="4" width="5" height="16" rx="1.6"/></svg></button>
+  <button id="next" title="下一首"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round"><path d="M4 5 13 12 4 19Z M13 5 22 12 13 19Z"/></svg></button>
+</div>
+<div id="hud" inert>
   <button id="hTr" title="翻译"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><text x="1" y="17" font-size="14" font-weight="700" font-family="MiSans VF,sans-serif">文</text><text x="13" y="9.5" font-size="8" font-weight="700" font-family="Inter,sans-serif">A</text></svg></button>
   <button id="hSm" title="字号变小">A-</button>
   <button id="hBg" title="字号变大">A+</button>
   <button id="hCl" title="关闭">✕</button>
 </div>
 <script>
-const list = document.getElementById('list');
-let lines = [], trans = [], idx = -1, size = 26, showTr = true, heights = [], songKey = null;
+const list = document.getElementById('list'), hud = document.getElementById('hud'), transport = document.getElementById('transport');
+let idx = -1, size = 26, showTr = true, songKey = null, en = false;
 
 function esc(s){return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
-function build(){
-  if(!lines.length){ list.innerHTML = '<div id="empty">未在播放</div>'; heights = []; return; }
+function build({lines,tr = [],title}){
+  if(!lines.length){
+    list.innerHTML = '<div id="empty"><span>' + esc(title || (en?'Not Playing':'未在播放')) + '</span></div>';
+    list.style.transform = 'none';
+    return;
+  }
   list.innerHTML = lines.map((t, i) =>
-    '<div class="ln" data-i="' + i + '">' + esc(t) + '<span class="tr">' + esc(trans[i] || '') + '</span></div>'
+    '<div class="ln"><span class="lyric">' + esc(t) + '</span><span class="tr"><span class="lyric">' + esc(tr[i]) + '</span></span></div>'
   ).join('');
-  measure();
-  place(false);
-}
-
-function measure(){ heights = [...list.children].map(el => el.offsetHeight || 0); }
-
-function offsetOf(i){
-  let y = 0;
-  for(let k = 0; k < i && k < heights.length; k++) y += heights[k];
-  return y + (heights[i] || 0) / 2;
 }
 
 function place(animate){
-  if(idx < 0 || !list.children.length) return;
-  measure();
+  const active = list.children[Math.max(idx,0)];
+  if(!active || active.id==='empty') return;
   const H = document.getElementById('wrap').clientHeight;
-  const y = H / 2 - offsetOf(idx);
+  const y = H / 2 - active.offsetTop - active.offsetHeight / 2;
   if(!animate) list.style.transition = 'none';
   list.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
   if(!animate){ void list.offsetHeight; list.style.transition = ''; }
-  [...list.children].forEach((el, i) => {
-    const d = Math.abs(i - idx);
-    el.classList.toggle('cur', i === idx);
-    el.style.opacity = d === 0 ? 1 : Math.max(0.1, 0.42 - (d - 1) * 0.13);
-  });
 }
 
 function applyCfg(){
@@ -125,51 +148,81 @@ function applyCfg(){
 }
 
 function render(d){
-  const same = d.key === songKey;
+  const first = Array.isArray(d.lines);
+  if(!first && (d.key !== songKey || d.i === idx)) return;
+  const old = idx;
   songKey = d.key;
-  lines = d.lines || [];
-  trans = d.tr || [];
-  if(!same){ build(); }
-  if(d.i !== idx){ idx = d.i; place(true); }
-  else if(!same){ place(false); }
+  idx = d.i;
+  if(first) build(d);
+  // Only nearby lines change opacity. Scrolling never measures all the rows.
+  function highlight(i){
+    const el = list.children[i];
+    if(!el || el.id==='empty')return;
+    const distance = Math.abs(i - idx);
+    el.classList.toggle('cur', !distance);
+    el.style.opacity = [1,.42,.29,.16][distance] || .1;
+  }
+  if(first){
+    for(let i=0;i<list.children.length;i++) highlight(i);
+  }else{
+    for(let i=old-3;i<=old+3;i++) highlight(i);
+    for(let i=idx-3;i<=idx+3;i++) highlight(i);
+  }
+  place(!first);
 }
 
-/* ---- 拖动 + 点击切换面板 ---- */
-let down = false, sx = 0, sy = 0, moved = 0, pid = null;
+function panel(open){
+  document.body.classList.toggle('panel',open);
+  hud.inert = transport.inert = !open;
+}
+/* ---- 点击文字显示面板，拖动不改变面板状态 ---- */
+let drag;
 document.addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
-  if (e.target.closest && e.target.closest('#hud')) return;
-  down = true; moved = 0; sx = e.screenX; sy = e.screenY; pid = e.pointerId;
+  if (!e.isPrimary || e.button !== 0 || e.target.closest('#hud,#transport')) return;
+  drag = {id:e.pointerId, x:e.screenX, y:e.screenY, moved:false, text:!!e.target.closest('.lyric,#empty span')};
   try { document.body.setPointerCapture(e.pointerId); } catch (_) {}
 });
 document.addEventListener('pointermove', e => {
-  if (!down) return;
-  const dx = e.screenX - sx, dy = e.screenY - sy;
+  if (drag?.id !== e.pointerId) return;
+  const dx = e.screenX - drag.x, dy = e.screenY - drag.y;
   if (!dx && !dy) return;
-  moved += Math.abs(dx) + Math.abs(dy);
-  sx = e.screenX; sy = e.screenY;
+  if (!drag.moved && Math.abs(dx)+Math.abs(dy)<5) return;
+  drag.moved = true;
+  drag.x = e.screenX; drag.y = e.screenY;
   window.dlapi.drag(dx, dy);
 });
-document.addEventListener('pointerup', () => {
-  if (!down) return;
-  down = false;
-  try { if (pid !== null) document.body.releasePointerCapture(pid); } catch (_) {}
-  if (moved < 5) document.body.classList.toggle('panel');
+document.addEventListener('pointerup', e => {
+  if (drag?.id !== e.pointerId) return;
+  if (!drag.moved) panel(drag.text);
+  drag = null;
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('panel'); });
+for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type, e => {
+  if(drag?.id === e.pointerId) drag = null;
+});
+window.addEventListener('blur', () => { drag = null; panel(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') panel(false); });
 
 window.dlapi.onData(render);
 window.dlapi.onCfg(cfg => {
-  if(typeof cfg.size === 'number') size = cfg.size;
-  if(typeof cfg.tr === 'boolean') showTr = cfg.tr;
-  applyCfg();
+  en = cfg.lang === 'en';
+  document.documentElement.lang = en?'en':'zh';
+  const labels = en ? ['Previous track',cfg.playing?'Pause':'Play','Next track','Translation','Smaller text','Larger text','Close']
+                    : ['上一首',cfg.playing?'暂停':'播放','下一首','翻译','字号变小','字号变大','关闭'];
+  document.querySelectorAll('button').forEach((b,i)=>{b.title=labels[i];b.setAttribute('aria-label',labels[i])});
+  document.getElementById('toggle').classList.toggle('playing',cfg.playing);
+  document.getElementById('hTr').setAttribute('aria-pressed',String(cfg.tr));
+  if(size!==cfg.size || showTr!==cfg.tr){
+    size=cfg.size;showTr=cfg.tr;applyCfg();
+  }
 });
+for(const b of transport.children)b.onclick=()=>window.dlapi.cmd(b.id);
 document.getElementById('hTr').onclick = () => window.dlapi.cmd('tr');
 document.getElementById('hSm').onclick = () => window.dlapi.cmd('small');
 document.getElementById('hBg').onclick = () => window.dlapi.cmd('big');
 document.getElementById('hCl').onclick = () => window.dlapi.cmd('close');
 window.addEventListener('resize', () => place(false));
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => place(false));
+applyCfg();
 window.dlapi.ready();
 </script>
 </body>

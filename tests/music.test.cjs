@@ -106,7 +106,7 @@ test('listening clock discounts pause, buffering, failed load, scrubbing and dup
   const events={},records=[];
   let now=0;
   const A={duration:180,currentTime:0,paused:false,seeking:false,readyState:4,addEventListener:(k,f)=>events[k]=f};
-  const ctx={A,ck:true,me:{userId:9},performance:{now:()=>now},crypto,W:{listen:async r=>{records.push(r);return false}}};
+  const ctx={A,mediaEvents:A,ck:true,me:{userId:9},performance:{now:()=>now},crypto,W:{listen:async r=>{records.push(r);return false}}};
   vm.runInNewContext(code+'\nthis.listen={scLoad,scTick,scSeek,scFlush}',ctx);
   const l=ctx.listen;
   const tick=(t,ms)=>{now+=ms;A.currentTime=t;l.scTick(t)};
@@ -114,12 +114,12 @@ test('listening clock discounts pause, buffering, failed load, scrubbing and dup
   tick(0,5000);events.playing();tick(3,3000);
   events.pause();tick(3,10000);events.playing();tick(4,1000);
   events.waiting();tick(4,10000);events.playing();
-  A.seeking=true;l.scSeek(150);A.onseeking();tick(150,5000);A.seeking=false;A.onseeked();
+  A.seeking=true;l.scSeek(150);events.seeking();tick(150,5000);A.seeking=false;events.seeked();
   tick(153,3000);l.scFlush('playlist');l.scFlush('quit');
   assert.equal(records.length,1);assert.equal(records[0].time,7);assert.equal(records[0].sourceid,'123');
   l.scLoad({id:11,d:180000},0);events.error();l.scFlush('quit');assert.equal(records.length,1);
   A.currentTime=0;A.loop=true;l.scLoad({id:19,d:180000},0);events.playing();tick(179.8,179800);
-  A.currentTime=0;A.seeking=true;now+=210;A.onseeking();A.seeking=false;A.onseeked();
+  A.currentTime=0;A.seeking=true;now+=210;events.seeking();A.seeking=false;events.seeked();
   tick(6,6000);l.scFlush('ended');
   assert.deepEqual(records.map(r=>r.reason),['playlist','loop','ended']);
   assert.notEqual(records[1].session,records[2].session);

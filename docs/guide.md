@@ -4,6 +4,8 @@
 
 ## 播放与资料库
 
+[2.5.2 图解，含连续播放、收藏红心歌单和 QQ 反馈群](2.5.2.md)
+
 - **主页和搜索**　浏览最近播放、新专辑和推荐内容。可以按歌曲、艺人、专辑或歌单搜索，也可以用专辑和歌单右上角的搜索框筛选当前列表。
 - **同步歌单**　点左下角「Sign In」，选择「Sign In」，用网易云音乐 App 扫码并在手机上确认。左侧栏会显示个人歌单和「我喜欢的音乐」。红心歌曲分批加载，长列表需要一些时间。
 - **置顶歌单**　在手机端网易云音乐「创建」里置顶自己的歌单。桌面端会定期刷新「置顶 / Pins」，点击箭头可以收起。按住侧栏歌单约 0.32 秒再拖动，靠近边缘可自动滚动，松手保存或按 `Esc` 取消。置顶和普通歌单分别在组内排序，顺序仅保存在本机。
@@ -33,7 +35,7 @@
 
 [查看全屏播放、歌手菜单和音频输出截图](2.5.1.md)
 
-用播放条的 **…** → **Desktop Lyrics / 桌面歌词** 打开独立的置顶窗口，拖动来调整位置，右键可调字号或切换翻译。
+用播放条的 **…** → **Desktop Lyrics / 桌面歌词** 打开独立的置顶窗口。单击歌词或无歌词时的歌名，显示上一首、播放或暂停、下一首。点空白处或按 Esc 收起。拖动可以调整位置，右键可调字号或切换翻译。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -49,6 +51,9 @@
 
 ## 设置与退出
 
+- **QQ 反馈群**　登录后可扫码加入，或点击群号 305652111 复制。勾选「登录时不再显示」后，仍可在设置里打开二维码或恢复提示。
+- **赞赏作者**　点开可以查看微信收款码。加入群聊、Star 和赞赏都由你自愿选择。
+
 - 左下角账号 → **Settings / 设置**。可选标准、极高、无损或 Hi-Res。更改从下一首开始生效，具体音质取决于曲源与账号权限。
 - 列表缓存可选关闭、1 分钟、3 分钟或 10 分钟，默认 3 分钟。清除缓存会保留登录状态。
 - **开机自启** 默认关闭。打开后，当前 Windows 用户登录时启动 Infinity Music。若手动移动或重命名便携版，请在新位置重新打开开关。手动删除便携版前，建议先关闭开关。
@@ -61,18 +66,18 @@
 
 ## 校验下载文件
 
-2.5.1 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.1)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.1/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
+2.5.2 的便携版和安装版均未签名。在[本次发布页](https://github.com/outsider08717/Infinity-Music/releases/tag/v2.5.2)下载 [SHA256SUMS.txt](https://github.com/outsider08717/Infinity-Music/releases/download/v2.5.2/SHA256SUMS.txt)，在下载目录打开 PowerShell，按下载的文件选择对应命令。
 
 **便携版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.5.1-Portable.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.5.2-Portable.exe -Algorithm SHA256
 ```
 
 **安装版**
 
 ```powershell
-Get-FileHash -LiteralPath .\Infinity-Music-2.5.1-Setup.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Infinity-Music-2.5.2-Setup.exe -Algorithm SHA256
 ```
 
 将输出的 `Hash` 与 `SHA256SUMS.txt` 中同一文件名旁的值逐位比较，英文字母大小写不影响比对。校验只能确认下载文件与发布文件一致。若数值不同或对来源有疑问，请勿运行。
@@ -105,6 +110,7 @@ Get-FileHash -LiteralPath .\Infinity-Music-2.5.1-Setup.exe -Algorithm SHA256
 | [desktop/startup.cjs](../desktop/startup.cjs) | Windows 登录启动项和便携路径 |
 | [desktop/updater.cjs](../desktop/updater.cjs) | 版本检查、提醒与更新调度 |
 | [app/listen.cjs](../app/listen.cjs) | 听歌记录提交与回执检查 |
+| [app/join-worklet.js](../app/join-worklet.js) | 在音频线程上衔接两段音轨 |
 | [app/lyrics.js](../app/lyrics.js) | 逐字歌词、翻译定位与字体设置 |
 | [app/player.mjs](../app/player.mjs) 和 [样式](../app/player.css) | 全屏与窗口播放、播放控制和布局切换 |
 | [app/panels.mjs](../app/panels.mjs) 和 [样式](../app/panels.css) | 歌手、专辑和更多操作菜单 |

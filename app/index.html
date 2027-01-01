@@ -204,7 +204,21 @@ img{pointer-events:auto}
 <div id="qp"></div><div id="mnu"></div><div id="shd" onclick="if(event.target==this)shc()"></div><div id="toast"></div>
 </div>
 <script>
-const API='music://local',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],A=new Audio(),LS={},sleep=t=>new Promise(r=>setTimeout(r,t));
+const API='music://local',$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],LS={},sleep=t=>new Promise(r=>setTimeout(r,t));
+// The UI, listening clock and lyrics follow only the active element. Events from
+// a buffering track (or the previous one being emptied) never advance the queue.
+const mediaEvents=new EventTarget();
+function routeMedia(e){
+  if(e.currentTarget===A)mediaEvents.dispatchEvent(new Event(e.type));
+}
+function audioElement(){
+  const el=new Audio();
+  el.crossOrigin='anonymous';
+  for(const type of ['play','playing','pause','timeupdate','ended','waiting','error','seeking',
+    'seeked','volumechange','loadedmetadata','emptied'])el.addEventListener(type,routeMedia);
+  return el;
+}
+let A=audioElement();
 let ck=!!(localStorage.ck||localStorage.musicSigned),me=ck?JSON.parse(localStorage.me||'null'):null,likes=new Set(),Q=[],qi=-1,albums=[],PLS=[],CUR=null,HIS=[],RA=true,QN='',TM,CACHE=new Map();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const img=(u,n=300)=>u?u.replace('http:','https:')+`?param=${n}y${n}`:'';
@@ -300,6 +314,7 @@ async function swap(h){
       await (o.leaving??=sleep(110));
     }
     if(my!==SW)return null;
+    o.heartWatch?.disconnect();
     v.onscroll=null;
     const list=$('#al',o)?.dataset.list;
     if(list)delete LS[list];
@@ -314,7 +329,7 @@ async function swap(h){
   return n;
 }
 /* ---------- components ---------- */
-const hc=(i,n,t,f,c,x)=>`<div class="hc${c?' cc':''}" onclick="${f}"><img loading=lazy decoding=async src="${img(i,400)}"><div class=t>${esc(n)}${x?'<i class=ex>E</i>':''}</div>${t==null?'':`<div class=s>${esc(t)}</div>`}</div>`;
+const hc=(i,n,t,f,c,x)=>`<div class="hc${c?' cc':''}" onclick="${f}"><img loading=lazy decoding=async src="${esc(img(i,400))}"><div class=t>${esc(n)}${x?'<i class=ex>E</i>':''}</div>${t==null?'':`<div class=s>${esc(t)}</div>`}</div>`;
 const rowH=(t,h,c)=>h?`<section class=rwx><div class=rwh><h2>${t}${c?ic('chev',16,2.6):''}</h2><span class=arr><button onclick="sc(this,-1)">${ic('chevl',14,2.6)}</button><button onclick="sc(this,1)">${ic('chev',14,2.6)}</button></span></div><div class=hsx>${h}</div></section>`:'';
 const sc=(b,d)=>{const x=b.closest('.rwx').querySelector('.hsx');x.scrollBy({left:d*x.clientWidth*.85,behavior:quiet.matches?'instant':'smooth'})};
 const needLogin=()=>`<p style="color:var(--c-sub);margin-top:40px">点击左下角头像，扫码登录网易云音乐</p>`;
@@ -328,7 +343,7 @@ function onQ(v){const t=R.cur?.t;if(t=='search')return srchQ(v);const al=$('#al'
 const PG={};
 PG.home=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Home</h1><h2 class=h2 style="margin-bottom:14px">Top Picks for You</h2><div class=hsx id=tp></div><div id=hr></div></div>`);if(!n)return;const L=ck&&me;
 const [pls,rec,dl,nw,ps]=await Promise.all([L?loadPls():{},L?api('/record/recent/song',{limit:80}):{},L?api('/recommend/songs'):{},api('/album/newest'),api('/personalized',{limit:12}),loadAl()]);
-let t='';const fid=pls.playlist?.find(x=>x.specialType===5)?.id;if(fid)t+=`<div class="tp a" onclick="go({t:'playlist',id:${fid},fav:1})"><div class=in2>${STAR}</div><div class=cp><div>Made By You</div><b>Favourite Songs</b><div>All the songs that made you reach for the star.</div></div></div>`;
+let t='';const fid=pls.playlist?.find(ownLikes)?.id;if(fid)t+=`<div class="tp a" onclick="go({t:'playlist',id:${fid},fav:1})"><div class=in2>${STAR}</div><div class=cp><div>Made By You</div><b>Favourite Songs</b><div>All the songs that made you reach for the star.</div></div></div>`;
 const sn=new Set();(dl.data?.dailySongs||[]).forEach(x=>{if(x.al&&!sn.has(x.al.id)&&sn.size<3){sn.add(x.al.id);t+=`<div class="tp b" onclick="go({t:'album',id:${x.al.id}})"><img class=bgi src="${img(x.al.picUrl,600)}"><div class=cp><div>We Recommend</div><b>${esc(x.al.name)}</b><div>${esc((x.ar||[]).map(a=>a.name).join(' / '))}</div></div></div>`}});
 (ps.result||[]).slice(0,3).forEach(x=>{t+=`<div class="tp b" onclick="go({t:'playlist',id:${x.id}})"><img class=bgi src="${img(x.picUrl,600)}"><div class=cp><div>Playlist</div><b>${esc(x.name)}</b><div>${esc(x.copywriter||'')}</div></div></div>`});
 $('#tp',n).innerHTML=t;const ra=[],rs=new Set();(rec.data?.list||[]).forEach(x=>{const d=x.data;if(d?.al&&!rs.has(d.al.id)&&ra.length<14){rs.add(d.al.id);ra.push(hc(d.al.picUrl,d.al.name,(d.ar||[]).map(a=>a.name).join(' / '),`go({t:'album',id:${d.al.id}})`))}});
@@ -341,7 +356,15 @@ async function loadAl(){if(ck&&!albums.length){const d=await api('/album/sublist
 PG.recent=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Recently Added</h1><div class=grid id=ct></div></div>`);if(!n)return;if(!ck)return $('#ct',n).outerHTML=needLogin();await loadAl();$('#ct',n).innerHTML=albums.map(a=>hc(a.picUrl,a.name,a.artist,`go({t:'album',id:${a.id}})`)).join('')};
 PG.albums=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Albums</h1><div class=grid id=ct></div></div>`);if(!n)return;if(!ck)return $('#ct',n).outerHTML=needLogin();await loadAl();$('#ct',n).innerHTML=[...albums].sort(byName).map(a=>`<div data-n="${esc((a.name+a.artist).toLowerCase())}">${hc(a.picUrl,a.name,a.artist,`go({t:'album',id:${a.id}})`)}</div>`).join('')};
 PG.artists=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Artists</h1><div class=grid id=ct></div></div>`);if(!n)return;if(!ck)return $('#ct',n).outerHTML=needLogin();const d=await api('/artist/sublist',{limit:300});$('#ct',n).innerHTML=[...(d.data||[])].sort(byName).map(a=>`<div data-n="${esc(a.name.toLowerCase())}">${hc(a.picUrl||a.img1v1Url,a.name,null,`go({t:'artist',id:${a.id}})`,1)}</div>`).join('')};
-PG.plists=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>All Playlists</h1><div class=grid id=ct></div></div>`);if(!n)return;if(!ck)return $('#ct',n).outerHTML=needLogin();await loadPls();$('#ct',n).innerHTML=PLS.map(x=>x.specialType===5?`<div class=hc onclick="go({t:'playlist',id:${x.id},fav:1})"><img style="object-fit:contain;padding:20px;background:#eceef0" src="data:image/svg+xml,${encodeURIComponent(STAR.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}"><div class=t>Favourite Songs</div></div>`:hc(x.coverImgUrl,x.name,x.trackCount+' songs',`go({t:'playlist',id:${x.id}})`)).join('')};
+PG.plists=async()=>{
+  const n=await swap(`<div class=pgv><h1 class=pt>All Playlists</h1><div class=grid id=ct></div></div>`);
+  if(!n)return;
+  if(!ck)return $('#ct',n).outerHTML=needLogin();
+  await loadPls();
+  if(!n.isConnected)return;
+  $('#ct',n).innerHTML=PLS.map(x=>ownLikes(x)?`<div class=hc onclick="go({t:'playlist',id:${x.id},fav:1})"><img style="object-fit:contain;padding:20px;background:#eceef0" src="data:image/svg+xml,${encodeURIComponent(STAR.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}"><div class=t>${LANG==='zh'?'我喜欢的音乐':'Favourite Songs'}</div></div>`:hc(x.coverImgUrl,x.name,x.trackCount+(LANG==='zh'?' 首歌曲':' songs'),`go({t:'playlist',id:${x.id}})`)).join('');
+  watchHearts(n,PLS,'.grid > .hc');
+};
 PG.charts=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Charts</h1><div class=grid id=ct></div></div>`);if(!n)return;const d=await api('/toplist/detail');$('#ct',n).innerHTML=(d.list||[]).map(x=>hc(x.coverImgUrl,x.name,x.updateFrequency||'',`go({t:'playlist',id:${x.id}})`)).join('')};
 PG.songs=async()=>{const n=await swap(`<div class=pgv><h1 class=pt>Songs</h1><div class=trs id=ct></div></div>`);if(!n)return;if(!ck)return $('#ct',n).outerHTML=needLogin();const ids=(await api('/likelist',{uid:me.userId})).ids||[];likes=new Set(ids);const ch=[];for(let i=0;i<ids.length;i+=100)ch.push(api('/song/detail',{ids:ids.slice(i,i+100).join(',')}));const L=[];(await Promise.all(ch)).forEach(d=>L.push(...(d.songs||[]).map(s=>nm(s))));LS.s=L;$('#ct',n).innerHTML=thead()+L.map((s,i)=>trow(s,'s',i,'p')).join('')};
 let SQ=0,SQD=null,SQK='',SQT='top';
@@ -559,12 +582,18 @@ PG.playlist=async r=>{
   const rev=SW;
   const [d,x]=await Promise.all([playlistPage(id),playlistMeta(id)]);
   if(SW!==rev||!n.isConnected)return;
-  const q=x.playlist||{},fav=q.specialType===5||r.fav;
-  PLC={id,name:fav?'Favourite Songs':q.name};
-  $('#pc',n).innerHTML=fav?STAR:`<img style="width:100%;height:100%;object-fit:cover;border-radius:7px" src="${esc(img(q.coverImgUrl,600))}">`;
+  const q=x.playlist||{},saved=PLS.find(p=>p.id==id);
+  const other=otherLikes(saved)||otherLikes(q);
+  const fav=!other&&(ownLikes(q)||ownLikes(saved)||r.fav);
+  const creator=q.creator?.nickname||saved?.creator?.nickname;
+  const first=other&&d.songs?.[0]?.pic;
+  if(otherLikes(saved))applyHeart(saved,creator,first);
+  const cover=first||saved?.firstCover||q.coverImgUrl||saved?.coverImgUrl;
+  PLC={id,name:fav?'Favourite Songs':other?heartTitle(creator,q.name||saved?.name):q.name};
+  $('#pc',n).innerHTML=fav?STAR:`<img style="width:100%;height:100%;object-fit:cover;border-radius:7px" src="${esc(img(cover,600))}">`;
   $('#pc',n).classList.toggle('sq',!!fav);
   $('#at',n).innerHTML=esc(PLC.name||'')+(fav?`<span style="color:var(--c-sub);display:flex">${ic('star',18)}</span>`:'');
-  $('#aa',n).textContent=fav?'Playlist':(q.creator?.nickname||'Playlist');
+  $('#aa',n).textContent=fav?'Playlist':(creator||'Playlist');
   const rows=LS[key]=(d.songs||[]).slice(),al=$('#al',n);
   al.dataset.list=key;
   al.onclick=al.oncontextmenu=playlistAction;
@@ -579,7 +608,7 @@ PG.playlist=async r=>{
     PLC.count=q.trackCount||rows.length;
   }
   if(rows.length>=800||q.trackCount>800)pageSongs(n,id,q.trackCount,rows,rev);
-  if(!fav&&q.coverImgUrl)pix(q.coverImgUrl).then(p=>{if(SW===rev)theme(p?dom1(p):null)});
+  if(!fav&&cover)pix(cover).then(p=>{if(SW===rev)theme(p?dom1(p):null)});
 };
 let PLC={},IL=false;async function subAl(id,b){if(!ck)return login();const r=await api('/album/sub',{id,t:1});if(r.code===200){b.innerHTML=ic('ok',20,2.2);albums=[];toast('已加入资料库')}else toast('操作失败')}
 /* artist */
@@ -600,13 +629,86 @@ async function accountRequest(route,params,login=ck){
 }
 /* ---------- sidebar ---------- */
 let pinOwner, pinList=[], pinsAt=0;
+// Both our own and other users' liked lists carry specialType 5.
+function otherLikes(p){
+  if(!p)return false;
+  const owner=p.userId||p.creator?.userId;
+  const nickname=p.creator?.nickname?.trim();
+  const foreign=owner?owner!=me?.userId:p.subscribed||!!(nickname&&me?.nickname&&nickname!==me.nickname);
+  if(!foreign)return false;
+  // Some saved entries omit the type. Never match an ordinary playlist by a
+  // partial title, or override an explicit type such as 0.
+  return Number(p.specialType)===5||!!(p.specialType==null&&nickname&&p.name===nickname+'喜欢的音乐');
+}
+function ownLikes(p){return Number(p?.specialType)===5&&!otherLikes(p)}
+function heartTitle(nickname,fallback){
+  const name=nickname?.trim();
+  return name?name+'喜欢的音乐':fallback||'喜欢的音乐';
+}
+function heartItem(p){
+  if(!otherLikes(p))return p;
+  const first=p.tracks?.[0];
+  const firstCover=first?.al?.picUrl||first?.album?.picUrl;
+  return {...p,name:heartTitle(p.creator?.nickname,p.name),firstCover,coverImgUrl:firstCover||p.coverImgUrl};
+}
+function applyHeart(p,nickname,first){
+  if(nickname)p.name=heartTitle(nickname,p.name);
+  if(first)p.firstCover=p.coverImgUrl=first;
+  // Update only matching cards. Rebuilding the sidebar interrupts drag order.
+  for(const el of $$(`[data-heart="${CSS.escape(p.id)}"]`)){
+    const side=el.classList.contains('ni');
+    $(side?'span':'.t',el).textContent=p.name;
+    if(first)$('img',el).src=img(first,side?100:400);
+  }
+}
+const heartLoading=new WeakSet();
+async function loadHeart(p){
+  if(heartLoading.has(p))return;
+  const list=PLS,uid=me?.userId;
+  const needsCover=!p.firstCover&&p.trackCount!==0;
+  const needsName=!p.creator?.nickname;
+  if(!uid||(!needsCover&&!needsName))return;
+  heartLoading.add(p);
+  try{
+    const [track,meta]=await Promise.all([
+      needsCover?api('/playlist/track/all',{id:p.id,limit:1},null,false):null,
+      needsName?playlistMeta(p.id):null
+    ]);
+    if(!ck||me?.userId!==uid||PLS!==list)return;
+    const creator=meta?.playlist?.creator;
+    if(creator?.nickname)p.creator=creator;
+    const song=track?.songs?.[0];
+    applyHeart(p,creator?.nickname,!p.firstCover&&(song?.al?.picUrl||song?.album?.picUrl));
+  }finally{heartLoading.delete(p)}
+}
+// No extra requests on startup for offscreen lists. Cards and sidebar rows
+// share a single lookup per list and keep the original artwork on failure.
+function watchHearts(root,items,selector){
+  root.heartWatch?.disconnect();root.heartWatch=null;
+  if(!items.some(otherLikes))return;
+  const cards=$$(selector,root),list=PLS;
+  const watch=root.heartWatch=new IntersectionObserver(entries=>{
+    if(PLS!==list||!root.isConnected)return watch.disconnect();
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      watch.unobserve(target);
+      const p=list.find(item=>item.id==target.dataset.heart);
+      if(otherLikes(p))loadHeart(p);
+    }
+  });
+  items.forEach((p,i)=>{
+    if(!otherLikes(p)||!cards[i])return;
+    cards[i].dataset.heart=p.id;
+    watch.observe(cards[i]);
+  });
+}
 async function loadPls(){
   if(!ck||!me)return {};
   const uid=me.userId;
   if(!PLS.length){
     const d=await api('/user/playlist',{uid,limit:200});
     if(me?.userId!==uid)return {};
-    PLS=d.playlist||[];
+    if(!PLS.length)PLS=(d.playlist||[]).map(heartItem);
   }
   // /user/playlist returns false even on pinned lists. The created list preserves mobile order.
   if(pinOwner!==uid||Date.now()-pinsAt>=180000)syncPins(uid);
@@ -652,8 +754,9 @@ $('#nav').addEventListener('pointerdown',e=>{
   },stop);
 });
 function buildNav(){sidebarCancel?.();const folded=$('#pins')?.classList.contains('c');const it=(k,i,t,f)=>`<div class=ni data-k="${k}" onclick="${f||`nv('${k}')`}">${ic(i,22)}<span>${t}</span></div>`,cv=(id,t,pic,f)=>`<div class=ni data-playlist="${id}" onclick="${f}"><img src="${esc(img(pic,100))}"><span>${esc(t)}</span></div>`;
-const pins=sidebarOrder(pinOwner===me?.userId?pinList:[],'pins'),fav=PLS.find(x=>x.specialType===5),others=PLS.filter(x=>x.specialType!==5);
-$('#nav').innerHTML=it('search','search','Search')+it('home','home','Home')+it('new','grid','New')+it('radio','radio','Radio')+`<div class=nh>Library</div>`+(pins.length?`<div class="ni pn" data-k=pins onclick="pinsT()"><span class=cv id=pcv>${ic('chevd',12,2.6)}</span>${ic('pin',22)}<span>Pins</span></div><div class=pins id=pins style="max-height:${pins.length*44}px">${pins.map(a=>cv(a.id,a.name,a.coverImgUrl,`go({t:'playlist',id:${a.id}})`)).join('')}</div>`:'')+it('recent','clock','Recently Added')+it('artists','mic','Artists')+it('albums','albums','Albums')+it('songs','note','Songs')+`<div class=nh>Store</div>`+it('charts','bag','Charts')+`<div class=nh>Playlists</div>`+it('plists','plg','All Playlists')+(fav?it('fav','sbox','Favorite Songs',`go({t:'playlist',id:${fav.id},fav:1,k:'fav'})`):'')+it('chart','bars3','My Listening Chart')+sidebarOrder(others.slice(0,12),'lists').map(x=>cv(x.id,x.name,x.coverImgUrl,`go({t:'playlist',id:${x.id}})`)).join('');
+const pins=sidebarOrder(pinOwner===me?.userId?pinList:[],'pins'),fav=PLS.find(ownLikes),others=sidebarOrder(PLS.filter(x=>!ownLikes(x)).slice(0,12),'lists');
+$('#nav').innerHTML=it('search','search','Search')+it('home','home','Home')+it('new','grid','New')+it('radio','radio','Radio')+`<div class=nh>Library</div>`+(pins.length?`<div class="ni pn" data-k=pins onclick="pinsT()"><span class=cv id=pcv>${ic('chevd',12,2.6)}</span>${ic('pin',22)}<span>Pins</span></div><div class=pins id=pins style="max-height:${pins.length*44}px">${pins.map(a=>cv(a.id,a.name,a.coverImgUrl,`go({t:'playlist',id:${a.id}})`)).join('')}</div>`:'')+it('recent','clock','Recently Added')+it('artists','mic','Artists')+it('albums','albums','Albums')+it('songs','note','Songs')+`<div class=nh>Store</div>`+it('charts','bag','Charts')+`<div class=nh>Playlists</div>`+it('plists','plg','All Playlists')+(fav?it('fav','sbox','Favorite Songs',`go({t:'playlist',id:${fav.id},fav:1,k:'fav'})`):'')+it('chart','bars3','My Listening Chart')+others.map(x=>cv(x.id,x.name,x.coverImgUrl,`go({t:'playlist',id:${x.id}})`)).join('');
+watchHearts($('#nav'),others,':scope > .ni[data-playlist]');
 if(folded&&$('#pins'))pinsT();navMark(R.cur)}
 function navMark(r){$$('.ni').forEach(e=>e.classList.toggle('on',!!r&&(e.dataset.playlist?r.t==='playlist'&&e.dataset.playlist==r.id:e.dataset.k===(r.k||r.t))))}
 function pinsT(){const p=$('#pins');p.classList.toggle('c');$('#pcv').style.transform=p.classList.contains('c')?'rotate(-90deg)':''}
@@ -665,7 +768,7 @@ async function controls(action,el,state){
     s.onload=resolve;s.onerror=reject;document.head.append(s);
   });
   try{await controlsReady}catch{controlsReady=null;toast(LANG==='zh'?'界面加载失败':'Could not open controls');return}
-  if(!el||el.isConnected)musicControls[action](el,state);
+  if(!el||el.isConnected)return musicControls[action](el,state);
 }
 $('#user').onclick=e=>{
   const settings={i:'prefs',t:'Settings',fn:()=>controls('settings')};
@@ -674,14 +777,28 @@ $('#user').onclick=e=>{
   menu([settings,{i:'world',t:'Language',sub:(LANG==='zh'?'中文':'English'),fn:()=>{menu([{t:'English',i:LANG==='en'?'ok':'',fn:()=>langSet('en')},{t:'中文',i:LANG==='zh'?'ok':'',fn:()=>langSet('zh')}],e.clientX,e.clientY-70)}},{sep:1},{i:'leave',t:'Sign Out',fn:signOut,rd:1}],14,edge-145)};
 /* ---------- login ---------- */
 async function signOut(){
+  dropNext();
   A.pause();
   await scFlush('logout');
   if(await W.music('/logout')!==true)return toast(LANG==='zh'?'退出失败，请重试':'Could not sign out. Try again.');
   for(const key of ['ck','me','musicSigned'])localStorage.removeItem(key);
   ck=false;location.reload();
 }
-let loginSeq=0;
+let loginSeq=0,inviting=false,feedbackOffered=false;
+function offerFeedback(){
+  if(feedbackOffered||localStorage.hideFeedbackGroup==='1')return;
+  feedbackOffered=true;
+  controls('feedback');
+}
 async function login(){
+  if(inviting)return;
+  if(!localStorage.starInviteSeen){
+    inviting=true;
+    try{
+      if(await controls('invite')===false)return;
+    }catch{ /* The optional invitation must never block sign-in. */ }
+    finally{inviting=false}
+  }
   const m=$('#shd'),seq=++loginSeq;
   m.innerHTML='<div class=shc><h3>扫码登录网易云音乐</h3><div class=qrc><img id=qr style="opacity:0"><p id=qs>正在获取二维码…</p></div></div>';
   m.classList.add('on');
@@ -703,7 +820,8 @@ async function login(){
     if(c.code===803){
       ck=true;
       if(c.stored)localStorage.musicSigned='1';
-      shc();boot();toast(c.stored?'登录成功':'已登录，本次凭证未能安全保存');return;
+      shc();boot();toast(c.stored?'登录成功':'已登录，本次凭证未能安全保存');
+      offerFeedback();return;
     }
   }
   if(active())label.textContent='二维码已过期，请重新打开';
@@ -835,6 +953,7 @@ function appendSongs(list,songs){
       else{Q.push(Q[i]);Q[i]=s}
     }
   }else if(Q!==list)Q.push(...songs);
+  prepareNext();
   if($('#qp').classList.contains('on'))qLoad();
 }
 function shufK(k){
@@ -852,6 +971,7 @@ function shufQ(){
     Q=orderedQueue;orderedQueue=null;
     qi=Math.max(0,Q.indexOf(playing));
   }
+  prepareNext();
   if($('#qp').classList.contains('on'))qLoad();
 }
 // The original list is shared until edited. Save just the permutation on quit.
@@ -862,6 +982,78 @@ function queueOrder(){
   return pos.size===Q.length?orderedQueue.map(s=>pos.get(s)):undefined;
 }
 let playSeq=0,resumeAt=0,playbackOutput=()=>A;
+let spare,upcoming,connectAudio,joinNode,joinDelay=0,preloadId=0;
+function resetJoin(live=false){
+  joinNode?.port.postMessage({type:'reset',lane:A.lane,live});
+}
+function armNext(){
+  if(!joinNode||!upcoming?.stream||upcoming.rolling||!spare.paused||spare.readyState<3||
+     A.paused||A.seeking||A.playbackRate!==1||!Number.isFinite(A.duration))return;
+  const ctx=joinNode.context;
+  joinNode.port.postMessage({type:'arm',lane:A.lane,id:upcoming.id,
+    end:Math.round((ctx.currentTime+A.duration-A.currentTime)*ctx.sampleRate)});
+}
+function startPreroll(id){
+  const entry=upcoming;
+  if(!joinNode||entry?.id!==id||entry.rolling||A.paused||A.seeking||A.readyState<3||
+     A.duration-A.currentTime>.14||!buffered(nextSong())||spare.readyState<3||!(spare.duration>.3))return;
+  // Only a connected two-input worklet can isolate the early samples.
+  const next=spare;
+  next.volume=A.volume;next.muted=A.muted;next.loop=false;
+  entry.rolling=true;
+  next.play().then(()=>{
+    if(upcoming===entry)joinNode?.port.postMessage({type:'primed',id});
+  }).catch(()=>{if(upcoming===entry)dropNext()});
+}
+function clearAudio(el){
+  if(!el?.hasAttribute('src'))return;
+  el.removeAttribute('src');el.load();
+}
+function dropNext(){
+  if(upcoming)joinNode?.port.postMessage({type:'cancel'});
+  upcoming=null;
+  spare?.pause();
+  clearAudio(spare);
+}
+async function streamFor(song,level,valid){
+  // Coalesce in-flight requests but don't put short-lived media URLs or
+  // negative responses in the general playlist cache.
+  const fetchLevel=async level=>(await api('/song/url/v1',{id:song.id,level},null,false)).data?.[0];
+  const stream=await fetchLevel(level);
+  if(!stream?.url&&valid()&&(level==='lossless'||level==='hires'))return fetchLevel('exhigh');
+  return stream;
+}
+function nextSong(){
+  return A.loop?null:Q[qi+1]||(RA?Q[0]:null);
+}
+function prepareNext(){
+  if(!A.src||!connectAudio)return;
+  const left=A.duration-A.currentTime;
+  const song=left>=0&&left<=12&&!A.error&&scSong===CUR?nextSong():null;
+  if(upcoming){
+    if(upcoming.song===song&&upcoming.level===quality()){armNext();return}
+    dropNext();
+  }
+  if(!song||A.paused||A.seeking)return;
+  const entry=upcoming={song,level:quality(),id:++preloadId};
+  const valid=()=>upcoming===entry&&nextSong()===song&&quality()===entry.level;
+  streamFor(song,entry.level,valid).then(stream=>{
+    if(!valid()||!stream?.url)return;
+    if(!spare){
+      const el=audioElement();
+      connectAudio(el);
+      spare=el;
+    }
+    spare.preload='auto';
+    spare.loop=false;
+    spare.oncanplay=armNext;
+    spare.src=stream.url.replace('http:','https:');
+    entry.stream=stream;
+  }).catch(()=>{}); // A speculative failure must not interrupt the current track.
+}
+function buffered(song){
+  return upcoming?.song===song&&upcoming?.stream&&upcoming.level===quality()&&!spare.error;
+}
 async function pk(i,reason='next'){
   if(!Q.length)return;
   const seq=++playSeq;
@@ -870,17 +1062,58 @@ async function pk(i,reason='next'){
   resumeAt=0;
   if(CUR&&CUR.id!==s.id&&HIS.at(-1)?.id!==CUR.id){HIS.push(CUR);if(HIS.length>30)HIS.shift()}
   A.pause();scFlush(reason);scSong=null;
-  CUR=s;streamLevel='';ui(s);
-  const level=quality();
-  let stream=(await api('/song/url/v1',{id:s.id,level})).data?.[0];
-  if(!stream?.url&&seq===playSeq&&(level==='lossless'||level==='hires'))stream=(await api('/song/url/v1',{id:s.id,level:'exhigh'})).data?.[0];
-  if(seq!==playSeq||Q[qi]!==s)return;
+  CUR=s;streamLevel='';
+  const valid=()=>seq===playSeq&&Q[qi]===s;
+  if(!seek&&buffered(s)){
+    const {stream,rolling}=upcoming;
+    if(reason==='ended'&&joinNode){
+      joinNode.port.postMessage({type:'join',lane:spare.lane,
+        length:Math.round(A.duration*joinNode.context.sampleRate)});
+    }
+    upcoming=null;
+    const previous=A;A=spare;spare=previous;
+    A.oncanplay=null;
+    if(reason!=='ended'){
+      resetJoin();
+      if(rolling)A.currentTime=0;
+    }
+    A.volume=previous.volume;A.muted=previous.muted;
+    A.loop=RM===2;A.playbackRate=previous.playbackRate;
+    streamLevel=stream.level||'';
+    scLoad(s,source);
+    // Start the primed decoder before artwork, lyric and queue updates. Never
+    // assign its URL again here, which would throw away the buffered audio.
+    const running=!A.paused;
+    const started=A.play();
+    clearAudio(previous);
+    ui(s);
+    $('#bpr i').style.width='0%';
+    if(A.readyState)mediaEvents.dispatchEvent(new Event('loadedmetadata'));
+    // A preroll's native events were intentionally isolated. Notify observers
+    // once it becomes the active song so the new listen clock starts here.
+    if(running){
+      mediaEvents.dispatchEvent(new Event('play'));
+      if(A.readyState>=3)mediaEvents.dispatchEvent(new Event('playing'));
+    }
+    try{await started;return}catch(e){
+      if(!valid()||e.name==='AbortError')return;
+      scFlush('error');scSong=null;streamLevel='';
+    }
+  }else{
+    dropNext();ui(s);
+  }
+  playbackOutput(true);
+  const drainUntil=reason==='ended'?performance.now()+joinDelay*1000:0;
+  const stream=await streamFor(s,quality(),valid);
+  if(performance.now()<drainUntil)await sleep(drainUntil-performance.now());
+  if(!valid())return;
   const u=stream?.url;
   streamLevel=u&&typeof stream.level==='string'?stream.level:'';
-  if(!u){A.removeAttribute('src');A.load();return toast('无法播放：可能需要 VIP 或重新登录')}
+  if(!u){clearAudio(A);paintTransport();return toast('无法播放：可能需要 VIP 或重新登录')}
+  resetJoin();
   scLoad(s,source);A.src=u.replace('http:','https:');
   if(seek>0){A.currentTime=seek;scPos=seek}
-  try{await A.play()}catch(e){if(seq===playSeq&&e.name!=='AbortError')toast(LANG==='zh'?'无法播放，请重试':'Playback failed. Try again.')}
+  try{await A.play()}catch(e){if(valid()&&e.name!=='AbortError'){paintTransport();toast(LANG==='zh'?'无法播放，请重试':'Playback failed. Try again.')}}
 }
 const tg=()=>{if(A.src&&scSong&&!A.error)A.paused?A.play():A.pause();else if(Q.length)pk(qi)};const prv=()=>{A.currentTime>3?scSeek(0):pk(qi-1)};
 function ui(s){$('#bi').src=img(s.pic,100);$('#bt1').innerHTML=esc(s.name)+(likes.has(s.id)?`<span style="color:#f5b301;display:flex">${ic('star',11)}</span>`:'');$('#bt2').textContent=s.ar+(s.aln?' — '+s.aln:'');$('#lvi').src=img(s.pic,700);$('#lvt').textContent=s.name;$('#lva').textContent=lyricUI?.exitPlayer?$('#bt2').textContent:s.ar;
@@ -893,8 +1126,38 @@ function markNow(){
   for(const el of document.querySelectorAll(rows))el.classList.toggle('now',el.dataset.id===String(id));
 }
 
-A.onplay=A.onpause=()=>{$('#app').classList.toggle('paused',A.paused);$('#bpp').classList.toggle('running',!A.paused);$('#bpp').setAttribute('aria-label',A.paused?'Play':'Pause');if(navigator.mediaSession)navigator.mediaSession.playbackState=A.paused?'paused':'playing'};
-A.ontimeupdate=()=>{const t=A.currentTime;scTick(t);if(window.DRAGP)return;if(A.duration)$('#bpr i').style.width=t/A.duration*100+'%'};A.onended=()=>{scFlush('ended');if(qi+1>=Q.length&&!RA)return;pk(qi+1)};
+function paintTransport(){
+  $('#app').classList.toggle('paused',A.paused);
+  $('#bpp').classList.toggle('running',!A.paused);
+  $('#bpp').setAttribute('aria-label',A.paused?'Play':'Pause');
+  if(navigator.mediaSession)navigator.mediaSession.playbackState=A.paused?'paused':'playing';
+}
+mediaEvents.addEventListener('play',paintTransport);
+mediaEvents.addEventListener('pause',()=>{
+  if(A.ended&&buffered(nextSong()))return;
+  if(A.paused&&!A.ended)dropNext();
+  paintTransport();
+});
+mediaEvents.addEventListener('playing',prepareNext);
+mediaEvents.addEventListener('seeking',()=>{
+  if(upcoming?.rolling)dropNext();
+  resetJoin();
+});
+mediaEvents.addEventListener('waiting',()=>{
+  if(upcoming?.rolling)dropNext();
+  else if(upcoming)joinNode?.port.postMessage({type:'cancel'});
+});
+mediaEvents.addEventListener('seeked',prepareNext);
+mediaEvents.addEventListener('timeupdate',()=>{
+  const t=A.currentTime;scTick(t);
+  if(upcoming||A.duration-t<=12)prepareNext();
+  if(!window.DRAGP&&A.duration)$('#bpr i').style.width=t/A.duration*100+'%';
+});
+mediaEvents.addEventListener('ended',()=>{
+  if(!A.ended||!scSong)return;
+  if(!nextSong()){scFlush('ended');dropNext();return}
+  pk(qi+1,'ended');
+});
 // Measure once per drag, before painting. Reading layout again for every
 // pointermove forces a synchronous reflow after the previous fill-width write.
 function bindSlider(track,seek){
@@ -937,6 +1200,7 @@ async function togLike(s){if(!ck)return login();const on=!likes.has(s.id);on?lik
 var LANG = localStorage.lang === 'zh' ? 'zh' : 'en';
 function syncRepeat(){
   RA=RM>0;A.loop=RM===2;
+  prepareNext();
   const b=$('#brp');
   b.classList.toggle('on',RA);b.classList.toggle('g',!RA);b.classList.toggle('one',A.loop);
   b.setAttribute('aria-label',(LANG==='zh'?['循环关闭','列表循环','单曲循环']:['Repeat off','Repeat all','Repeat one'])[RM]);
@@ -997,6 +1261,7 @@ function insertNext(song){
     orderedQueue.splice(at+1,0,item);
   }else if(queueSource===Q)Q=Q.slice();
   Q.splice(qi+1,0,item);
+  prepareNext();
   if($('#qp').classList.contains('on')&&Q.length>1)qLoad();
 }
 const playH=i=>{insertNext(HIS[i]);pk(qi+1)};
@@ -1102,9 +1367,13 @@ setShuffle(false);syncRepeat();userRow();buildNav();go({t:'home',k:'home'},false
 const sessionReady=new Promise(resolve=>requestAnimationFrame(()=>resolve(W.session(localStorage.ck||'')))).then(status=>{
   if(status.stored){localStorage.musicSigned='1';localStorage.removeItem('ck')}
   ck=status.signed;
+  if(ck&&!localStorage.starInviteSeen)localStorage.starInviteSeen='1';
   if(!ck&&me){me=null;userRow();buildNav();toast(LANG==='zh'?'请重新扫码登录':'Please sign in again.')}
 });
-sessionReady.then(()=>{if(ck)boot();requestIdleCallback(restoreQueue,{timeout:600})});
+sessionReady.then(()=>{
+  if(ck)boot().then(()=>{if(ck&&me)offerFeedback()});
+  requestIdleCallback(restoreQueue,{timeout:600});
+});
 W.onUpdate(state=>{
   if(state.prompt)controls('showUpdate',undefined,state);
   else if(controlsReady)controlsReady.then(()=>musicControls.update(state));
@@ -1138,7 +1407,7 @@ window.addEventListener('online',()=>W.update('online').catch(()=>{}));
   window.autoPre=()=>{try{
     const v=document.getElementById('view');if(!v)return;const vr=v.getBoundingClientRect();
     const cand=[];
-    v.querySelectorAll('[onclick]').forEach(el=>{if(cand.length>=8)return;const s=el.getAttribute('onclick')||'';if(!re.test(s))return;const b=el.getBoundingClientRect();if(b.bottom>vr.top-200&&b.top<vr.bottom+300)cand.push(el)});
+    v.querySelectorAll('[onclick]').forEach(el=>{if(cand.length>=8||el.hasAttribute('data-heart'))return;const s=el.getAttribute('onclick')||'';if(!re.test(s))return;const b=el.getBoundingClientRect();if(b.bottom>vr.top-200&&b.top<vr.bottom+300)cand.push(el)});
     cand.forEach((el,i)=>setTimeout(()=>pre(el),120+i*160));
   }catch(e){}};
 })();
@@ -1189,9 +1458,9 @@ let paintTime;
     if(ttot.textContent!==y)ttot.textContent=y;
   }
   paintTime=paint;
-  A.addEventListener('timeupdate',paint);
-  A.addEventListener('loadedmetadata',paint);
-  A.addEventListener('emptied',paint);
+  mediaEvents.addEventListener('timeupdate',paint);
+  mediaEvents.addEventListener('loadedmetadata',paint);
+  mediaEvents.addEventListener('emptied',paint);
   paint();
 
 })();
@@ -1208,18 +1477,42 @@ function eqSvg(){let s='<span class=eqbars>';for(let i=0;i<5;i++)s+='<i></i>';re
   let AC=null,AN=null,FD=null,cur=[6,11,7,13,9],zero=0,synth=false;
   const IDLE=[6,11,7,13,9],el=host.querySelectorAll('.eqbars i'),levels=[0,0,0,0,0];
   const BANDS=[[1,3],[4,8],[9,20],[21,45],[46,100]];
-  if(A&&!A.crossOrigin)A.crossOrigin='anonymous';
   function initAudio(){
     if(AC)return;
     try{
       const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
       AC=new C();
-      const src=AC.createMediaElementSource(A);
       AN=AC.createAnalyser();AN.fftSize=256;AN.smoothingTimeConstant=.8;
-      src.connect(AN);AN.connect(AC.destination);
+      const inputs=[];
+      connectAudio=el=>{
+        const node=AC.createMediaElementSource(el);
+        el.lane=inputs.push(node)-1;
+        if(joinNode)node.connect(joinNode,0,el.lane);
+        else node.connect(AN);
+      };
+      connectAudio(A);AN.connect(AC.destination);
+      // Keep direct playback available while loading the small local processor.
+      // Worklets are optional: unsupported devices use the ordinary buffered switch.
+      if(AC.audioWorklet)AC.audioWorklet.addModule('join-worklet.js').then(()=>{
+        const node=new AudioWorkletNode(AC,'track-join',{numberOfInputs:2,numberOfOutputs:1,
+          outputChannelCount:[2],processorOptions:{lane:A.lane,live:!A.paused}});
+        node.port.onmessage=({data})=>{
+          if(joinNode!==node)return;
+          if(typeof data==='number')startPreroll(data);
+          else joinDelay=data.delay;
+        };
+        node.onprocessorerror=()=>{
+          if(upcoming?.rolling)dropNext();
+          joinNode=null;joinDelay=0;node.disconnect();
+          for(const input of inputs){input.disconnect();input.connect(AN)}
+        };
+        node.connect(AN);
+        inputs.forEach((input,i)=>{input.disconnect();input.connect(node,0,i)});
+        joinNode=node;armNext();
+      }).catch(()=>{});
       FD=new Uint8Array(AN.frequencyBinCount);
       if(AC.state==='suspended')AC.resume();
-    }catch(e){AC=null;AN=null}
+    }catch(e){AC=null;AN=null;connectAudio=null}
   }
   playbackOutput=(start=false)=>{if(start&&!AC)initAudio();return AC||A};
   function readBands(){
@@ -1266,9 +1559,22 @@ function eqSvg(){let s='<span class=eqbars>';for(let i=0;i<5;i++)s+='<i></i>';re
   }
   const kick=()=>{if(!raf){idle=0;raf=requestAnimationFrame(frame)}};
   wakeDisplay=kick;
-  A.addEventListener('loadedmetadata',()=>{zero=0;synth=false;kick()});
-  A.addEventListener('playing',kick);
-  A.addEventListener('play',()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();kick()});
+  mediaEvents.addEventListener('loadedmetadata',()=>{zero=0;synth=false;kick()});
+  mediaEvents.addEventListener('playing',kick);
+  let park;
+  function parkWhenIdle(){
+    clearTimeout(park);
+    park=setTimeout(()=>{
+      if(A.paused&&AC?.state==='running')AC.suspend().catch(()=>{});
+    },650);
+  }
+  mediaEvents.addEventListener('pause',parkWhenIdle);
+  mediaEvents.addEventListener('error',parkWhenIdle);
+  mediaEvents.addEventListener('play',()=>{
+    clearTimeout(park);initAudio();
+    if(AC&&AC.state==='suspended')AC.resume();
+    kick();
+  });
   if(A.src)kick();else for(let i=0;i<5;i++)drawBar(i,IDLE[i]);
 })();
 
@@ -1409,21 +1715,22 @@ function scFlush(reason){
     if(el&&el.songId===String(s.id)&&$('#shd').classList.contains('on'))creditPlays(el);
   }).catch(()=>{});
 }
-A.addEventListener('playing',scStart);
-A.addEventListener('pause',scStop);
-A.addEventListener('waiting',scStop);
-A.addEventListener('error',()=>scFlush('error'));
-A.onseeking=()=>{
+mediaEvents.addEventListener('playing',scStart);
+mediaEvents.addEventListener('pause',scStop);
+mediaEvents.addEventListener('waiting',scStop);
+mediaEvents.addEventListener('error',()=>scFlush('error'));
+mediaEvents.addEventListener('seeking',()=>{
   const t=A.currentTime;
   if(scRunning&&A.loop&&t<0.5&&scPos>1&&A.duration-scPos<1){
     scSeconds+=Math.min(Math.max(0,A.duration-scPos),(performance.now()-scClock)/1000);
     scFlush('loop');
   }
   scRunning=false;scPos=t;
-};
-A.onseeked=scStart;
+});
+mediaEvents.addEventListener('seeked',scStart);
 window.addEventListener('beforeunload',()=>scFlush('quit'));
 W.onQuit(reason=>{
+  dropNext();
   scFlush(reason);A.pause();
   W.finishQuit({uid:me?.userId||0,queue:Q,history:HIS,qi,name:QN,source:scList,
     volume:A.volume,time:resumeAt||(A.ended?0:A.currentTime),repeat:RM,shuffle:SHF,order:queueOrder()});

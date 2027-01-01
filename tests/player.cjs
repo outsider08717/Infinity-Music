@@ -279,6 +279,11 @@ app.once('browser-window-created',(_,win)=>{
       await js("likes.delete(CUR.id);lyStar()");
       assert.equal(await js("getComputedStyle($('#lystk svg')).fill"),'none');
       console.log('screen',screen.getPrimaryDisplay().size,'quiet',await js('quiet.matches'));
+      if(process.argv.includes('--continuous')){
+        await require('./continuous.cjs')({js,until,sleep});
+        assert.deepEqual(failures,[]);
+        clearTimeout(deadline);return app.quit();
+      }
       if(process.argv.includes('--gallery')||process.argv.includes('--timing')||process.argv.includes('--panels')||process.argv.includes('--routing')||process.argv.includes('--shuffle')||process.argv.includes('--panel-bench')){
         await require('./panels.cjs')({js,click,key,until,shot,layout,win,wc,sleep,reduced,app,output});
         assert.deepEqual(failures,[]);

@@ -99,8 +99,14 @@ function create() {
 
 // ---------------- 桌面歌词 ----------------
 let dl = null;
-let dlCfg = { size: 26, tr: true };
+let dlCfg = { size: 26, tr: true, playing: false, lang: 'zh' };
 let dlLast = null;
+const dlURL = require('node:url').pathToFileURL(path.join(__dirname,'app','desklyrics.html')).href;
+
+function fromWindow(e, window, url) {
+  return window && !window.isDestroyed() && e.sender === window.webContents &&
+    e.senderFrame === e.sender.mainFrame && e.senderFrame?.url === url;
+}
 
 function sendDlCfg() { if (dl && !dl.isDestroyed()) dl.webContents.send('dl:cfg', dlCfg); }
 
@@ -110,7 +116,7 @@ function openDl() {
   const area = screen.getPrimaryDisplay().workArea;
   const W = 880, H = 190;
   dl = new BrowserWindow({
-    width: W, height: H,
+    width: W, height: H, minWidth: 330, minHeight: 154,
     x: Math.round(area.x + (area.width - W) / 2),
     y: area.y + area.height - H - 26,
     frame: false, transparent: true, hasShadow: false,
@@ -123,8 +129,10 @@ function openDl() {
     }
   });
   dl.setAlwaysOnTop(true, 'screen-saver');
+  dl.webContents.setWindowOpenHandler(() => ({action:'deny'}));
+  dl.webContents.on('will-navigate', e => e.preventDefault());
   dl.loadFile(path.join(__dirname, 'app', 'desklyrics.html'));
-  dl.once('ready-to-show', () => dl.show());
+  dl.once('ready-to-show', () => dl?.show());
   dl.on('closed', () => {
     dlLast = null;
     dl = null;
@@ -146,28 +154,43 @@ function openDl() {
   if (win && !win.isDestroyed()) win.webContents.send('dl:state', true);
 }
 
-ipcMain.on('dl:toggle', () => {
+ipcMain.on('dl:toggle', e => {
+  if (!fromWindow(e, win, pageURL)) return;
   if (dl && !dl.isDestroyed()) dl.close();
   else openDl();
 });
+ipcMain.on('dl:playback', (e, playing, lang) => {
+  if (!fromWindow(e, win, pageURL) || !dl || typeof playing !== 'boolean') return;
+  dlCfg.playing = playing;
+  dlCfg.lang = lang === 'en' ? 'en' : 'zh';
+  sendDlCfg();
+});
 ipcMain.on('dl:data', (e, d) => {
-  dlLast = d;
-  if (dl && !dl.isDestroyed()) dl.webContents.send('dl:data', d);
+  if (!fromWindow(e, win, pageURL) || !dl || dl.isDestroyed()) return;
+  if (Array.isArray(d.lines)) dlLast = d;
+  else if (dlLast?.key === d.key) dlLast.i = d.i;
+  else return;
+  dl.webContents.send('dl:data', d);
 });
 ipcMain.on('dl:drag', (e, dx, dy) => {
-  if (!dl || dl.isDestroyed()) return;
+  if (!fromWindow(e, dl, dlURL)) return;
   const [x, y] = dl.getPosition();
   dl.setPosition(x + (dx | 0), y + (dy | 0));
 });
 ipcMain.on('dl:cmd', (e, c) => {
+  if (!fromWindow(e, dl, dlURL)) return;
+  if (c === 'previous' || c === 'toggle' || c === 'next') {
+    if (win && !win.isDestroyed()) win.webContents.send('dl:control', c);
+    return;
+  }
   if (c === 'close') { if (dl) dl.close(); return; }
   if (c === 'tr') dlCfg.tr = !dlCfg.tr;
   else if (c === 'big') dlCfg.size = Math.min(44, dlCfg.size + 4);
   else if (c === 'small') dlCfg.size = Math.max(16, dlCfg.size - 4);
   sendDlCfg();
 });
-ipcMain.on('dl:ready', () => {
-  if (!dl || dl.isDestroyed()) return;
+ipcMain.on('dl:ready', e => {
+  if (!fromWindow(e, dl, dlURL)) return;
   dl.webContents.send('dl:cfg', dlCfg);
   if (dlLast) dl.webContents.send('dl:data', dlLast);
 });
@@ -202,8 +225,7 @@ let music,updater,playback,autoTimer,closing;
 const pendingPlays = new Set();
 function handle(channel,fn) {
   ipcMain.handle(channel,async(e,...args)=>{
-    if(!win||win.isDestroyed()||e.sender!==win.webContents||e.senderFrame!==e.sender.mainFrame||
-       e.senderFrame.url!==pageURL)throw Error('Untrusted document');
+    if(!fromWindow(e,win,pageURL))throw Error('Untrusted document');
     return fn(...args);
   });
 }

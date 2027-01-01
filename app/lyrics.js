@@ -170,6 +170,25 @@ const focusY=height=>height*(lyricUI.exitPlayer ? .185 : .374);
 let rows=[],focused=-1,clock=-1;
 let songId=null,epoch=0,loading=false,painted=false,visible=false,clean=0,loadedAt=0;
 let returnTo=0,drag,desktop=null,desktopIdx=-2;
+let desktopPlaying,desktopLang;
+function syncDesktop(){
+  if(!window.__dlOn){
+    desktopPlaying=desktopLang=undefined;
+    return;
+  }
+  if(A.ended&&buffered(nextSong()))return;
+  const playing=!A.paused;
+  if(playing===desktopPlaying&&desktopLang===LANG)return;
+  desktopPlaying=playing;desktopLang=LANG;
+  W.dlPlayback?.(playing,LANG);
+}
+W.onDlControl?.(action=>{
+  if(!window.__dlOn)return;
+  if(action==='toggle'){transport('bpp',true);tg()}
+  else if(action==='previous'){transport('bpv',true);pk(qi-1)}
+  else if(action==='next'){transport('bnx',true);pk(qi+1)}
+});
+for(const type of ['play','pause'])mediaEvents.addEventListener(type,syncDesktop);
 function span(cls,text){
   const node=document.createElement('span');
   node.className=cls;node.textContent=text;
@@ -423,7 +442,7 @@ pane.addEventListener('transitionend',e=>{
 // to the new audio position, and no timer runs while playback is paused.
 let frameAt=-1,frameMs=0;
 function reading(at){
-  const raw=(scSong&&scSong.id!==songId?0:A.currentTime*1000)||0;
+  const raw=(scSong&&scSong.id!==songId?0:Math.max(0,A.currentTime-(A.paused?0:joinDelay))*1000)||0;
   if(at==null||A.seeking||!visible||document.hidden||quiet.matches){
     frameAt=-1;return raw;
   }
@@ -457,7 +476,9 @@ function tick(jump=false,at){
     const line=(rows[i]?.rest?i-1:i);
     const j=rows[line]?.number??-1;
     if(j!==desktopIdx){
-      desktopIdx=j;desktop.i=j;W.dlData?.(desktop);
+      // Send the text once per song. Only the cursor changes between lines.
+      W.dlData?.(desktopIdx===-2?{...desktop,i:j}:{key:desktop.key,i:j});
+      desktopIdx=j;
     }
   }
   if(lyricUI.exitPlayer){
@@ -477,7 +498,7 @@ function tick(jump=false,at){
 function prepareDesktop(){
   const lines=[],tr=[];
   for(const row of rows)if(!row.rest){row.number=lines.length;lines.push(row.text);tr.push(row.tr||'')}
-  desktop={key:songId,lines,tr};desktopIdx=-2;
+  desktop={key:songId,lines,tr,title:CUR?.name};desktopIdx=-2;
   if(!lines.length)W.dlData?.({...desktop,i:-1});
 }
 function addRests(data){
@@ -493,6 +514,7 @@ function addRests(data){
 async function load(id,first){
   const token=++epoch;
   songId=id;loading=true;rows=[];desktop=null;
+  if(window.__dlOn)W.dlData?.({key:id,title:CUR?.name,lines:[],i:-1});
   reset();
   if(!id){loading=false;if(visible)message('未在播放');return}
   // Deduplicate in-flight reads without accumulating full YRC payloads in CACHE.
@@ -516,6 +538,7 @@ function forget(){
 }
 function update(initial,first){
   clearTimeout(clean);
+  syncDesktop();
   const id=(CUR||Q[qi])?.id;
   visible=LYO;
   if(visible)artwork();
@@ -751,10 +774,10 @@ addEventListener('resize',()=>{
 });
 document.fonts.addEventListener('loadingdone',reflow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGlide();else if(visible){reflow();tick(true)}});
-A.addEventListener('timeupdate',()=>{
+mediaEvents.addEventListener('timeupdate',()=>{
   if(!visible||document.hidden||A.paused||A.readyState<=2||frameAt<0)tick();
 });
-for(const type of ['pause','seeking','seeked','loadedmetadata','ended'])A.addEventListener(type,()=>tick());
+for(const type of ['pause','seeking','seeked','loadedmetadata','ended'])mediaEvents.addEventListener(type,()=>tick());
 quiet.addEventListener('change',()=>{if(quiet.matches)commitCover();stopGlide();clock=-1;tick(true)});
 lyricUI={update,tick:()=>tick(false,document.timeline.currentTime),reflow,forget,fonts,closeFonts,translate:change=>relayout(change,true)};
 

@@ -65,7 +65,86 @@ const musicControls=(()=>{
   .selecting .tr[aria-selected=true] .nm:after{width:8px;height:4px;border:solid var(--btn-fg);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
   .mc-settings{overflow:auto;overscroll-behavior:contain}
   .mc-dialog{outline:none}
-  .mc-open{padding:0}
+  .mc-open,.mc-tip,.mc-community{padding:0}
+  @media(max-height:685px){
+    .mc-settings section{padding:12px 0}
+    .mc-settings .mc-disk{padding:10px 0}
+    .mc-general .mc-row{min-height:45px}
+    .mc-general .mc-seg,.mc-settings .mc-general p{margin-top:8px}
+  }
+  .mc-qr{text-align:center;padding:18px 0 13px}
+  .mc-qr img{display:block;margin:auto;width:318px;height:auto;
+    border-radius:16px;box-shadow:0 3px 14px #0001,inset 0 0 0 .5px var(--line);-webkit-user-drag:none}
+  @media(max-height:635px){.mc-qr img{width:296px}}
+  .mc-qr p{margin-top:14px;font-size:13px}
+  .mc-dialog.mc-feedback{padding:24px 26px 18px;width:396px;border-radius:25px}
+  .mc-feedback h3{font-size:19px;line-height:25px}
+  .mc-group{text-align:center;display:flex;align-items:center;flex-direction:column;padding-top:18px}
+  .mc-group p{font-size:13.5px;line-height:1.6;opacity:.8;text-wrap:balance;margin:0 0 17px}
+  .mc-group-code{position:relative;overflow:hidden;flex:none;width:clamp(208px,37vh,246px);aspect-ratio:1;
+    border-radius:21px;background:#26252a;box-shadow:0 3px 13px #0001}
+  /* Frame the 964px square around the code in the supplied 1279 × 2275 JPEG. */
+  .mc-group-code img{display:block;position:absolute;top:-82.21%;left:-16.34%;width:132.68%;height:auto;-webkit-user-drag:none}
+  .mc-group-code:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff0d}
+  .mc-group-code span{height:100%;color:#fff;display:grid;place-items:center;font-size:14px}
+  .mc-group-number{display:flex;align-items:center;justify-content:center;gap:10px;height:43px;padding:0 16px;
+    border-radius:23px;background:var(--pill);margin:14px 0;white-space:nowrap}
+  .mc-group-number:hover{background:color-mix(in srgb,currentColor 13%,transparent)}
+  .mc-group-number span{font-size:13px;opacity:.74;font-weight:550}
+  .mc-group-number strong{font-size:20px;font-weight:670;letter-spacing:.45px;font-variant-numeric:tabular-nums}
+  .mc-group-number svg{color:var(--acc)}
+  .mc-group footer{align-self:stretch;display:flex;justify-content:space-between;align-items:center;
+    border-top:1px solid #85858d40;padding-top:14px;gap:12px}
+  .mc-group footer label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+  .mc-group input{width:17px;height:17px;cursor:pointer;accent-color:var(--acc);color-scheme:light dark}
+  @media(forced-colors:none){
+    .mc-group input{appearance:none;display:grid;place-items:center;border-radius:5px;background:var(--pill);
+      box-shadow:inset 0 0 0 1px #88889080}
+    .mc-group input:checked{background:var(--acc);box-shadow:none}
+    .mc-group input:after{content:"";width:8px;height:4px;border:solid white;border-width:0 0 2px 2px;
+      transform:translateY(-1px) rotate(-45deg) scale(.4);opacity:0}
+    .mc-group input:checked:after{transform:translateY(-1px) rotate(-45deg);opacity:1}
+    .mc-group input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .mc-group input{transition:background-color .16s}
+    .mc-group input:after{transition:opacity .14s,transform .23s var(--e)}
+  }
+  .mc-group footer button{background:var(--btn-bg);color:var(--btn-fg);padding:0 22px}
+  .mc-feedback .mc-away{top:17px;right:17px}
+  .mc-settings .mc-group{padding:24px 0 12px}
+  .mc-settings .mc-group footer{justify-content:center;padding:16px 0 6px}
+  @media(max-height:685px){
+    .mc-group,.mc-settings .mc-group{padding-top:15px}
+    .mc-group-number{margin:12px 0}
+  }
+  .mc-dialog.mc-invite{width:358px;padding:28px;text-align:center;border-radius:26px}
+  .mc-invite h3{font-size:20px;letter-spacing:-.45px}
+  .mc-invite p{font-size:14px;line-height:1.55;opacity:.78;margin:9px 0 21px;text-wrap:balance}
+  .mc-invite small{display:block;font-size:12px;margin:14px 0 -6px;opacity:.72}
+  .mc-away{position:absolute;top:14px;right:14px;display:grid;place-items:center;
+    width:27px;height:27px;border-radius:50%;padding:0;background:var(--pill);color:var(--c-sub)}
+  .mc-away:hover{color:inherit}
+  .mc-mark{position:relative;width:66px;height:66px;margin:0 auto 19px}
+  .mc-mark img{display:block;border-radius:15px;-webkit-user-drag:none}
+  .mc-mark span{display:grid;place-items:center;position:absolute;right:-9px;bottom:-5px;
+    width:31px;height:31px;border-radius:50%;background:var(--c-bg);color:#ffae0b;
+    box-shadow:0 2px 8px #0002,inset 0 0 0 .5px var(--line)}
+  .mc-invite .mc-action{display:flex;justify-content:center;align-items:center;gap:7px;width:100%;height:40px;border-radius:21px;font-size:14px}
+  .mc-invite .mc-project{background:var(--btn-bg);color:var(--btn-fg);margin-bottom:9px}
+  .mc-invite .mc-action:hover{filter:none;opacity:.84}
+  @keyframes mcShine{
+    0%{opacity:0;transform:scale(.6) rotate(-22deg)}
+    56%{opacity:1;transform:scale(1.14) rotate(7deg)}
+    81%{transform:scale(.975) rotate(-2deg)}
+    100%{transform:none}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .mc-mark span{animation:mcShine .48s .1s ease-out backwards}
+    .mc-mark svg,.mc-tip svg:first-child{transition:transform .36s cubic-bezier(.25,1.55,.43,1),color .18s}
+    .mc-invite:has(.mc-project:is(:hover,:focus-visible)) .mc-mark svg{transform:rotate(14deg) scale(1.12)}
+    .mc-dialog .mc-tip:hover svg:first-child{transform:scale(1.13);color:var(--red)}
+  }
   .mc-settings .mc-product{flex-direction:column;text-align:center;gap:9px;padding:20px 0 22px}
   .mc-settings .mc-product img{width:68px;height:68px}
   .mc-release .mc-product{padding-right:10px}
@@ -167,6 +246,83 @@ const musicControls=(()=>{
     const i=n>=1073741824?3:n>=1048576?2:n>=1024?1:0;
     return (n/1024**i).toFixed(i?1:0)+' '+['B','KB','MB','GB'][i];
   }
+  function invite(){
+    if($('dialog[open]'))return false;
+    const dismiss=tr('关闭且不再提示','Close and don’t show again');
+    const {d,close}=modal('invite',tr('喜欢 Infinity Music 吗？','Enjoying Infinity Music?'),`
+      <button class="mc-away" title="${dismiss}" aria-label="${dismiss}">${ic('x',16,2.4)}</button>
+      <p id="mc-why">${tr('这是一款免费开源的音乐播放器。<br>如果喜欢，欢迎在 GitHub 送我们一颗星。','This player is free and open source.<br>If you like it, give us a star on GitHub.')}</p>
+      <button class="mc-action mc-project">${tr('前往 GitHub','Open GitHub')}
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M4 4h8v8"/></svg>
+      </button>
+      <button class="mc-action mc-continue" autofocus>${tr('继续扫码登录','Continue with QR Code')}</button>
+      <small>${tr('可直接登录，此提示仅显示一次','No star required. We’ll only ask once.')}</small>`);
+    d.insertAdjacentHTML('afterbegin',`<div class="mc-mark" aria-hidden="true"><img src="icon.ico" width="66" height="66" alt=""><span>${ic('star',21)}</span></div>`);
+    d.setAttribute('aria-describedby','mc-why');
+    // The invitation is local. No GitHub sign-in, checks or background polling.
+    try{localStorage.starInviteSeen='1'}catch{}
+    $('.mc-away',d).onclick=close;
+    $('.mc-project',d).onclick=()=>{
+      if(d.classList.contains('leaving'))return;
+      $('.mc-continue',d).focus({preventScroll:true});
+      window.open('https://github.com/outsider08717/Infinity-Music','_blank','noopener,noreferrer');
+    };
+    return new Promise(resolve=>{
+      let proceed=false;
+      d.cleanup=()=>resolve(proceed);
+      $('.mc-continue',d).onclick=()=>{
+        if(d.classList.contains('leaving'))return;
+        proceed=true;close();
+      };
+    });
+  }
+  const groupNumber='305652111';
+  const groupTitle=()=>tr('QQ 反馈群','QQ Feedback Group');
+  function groupContent(pane,close){
+    const copy=tr('复制 QQ 群号','Copy QQ group number');
+    const number=tr('QQ 群号','Group ID');
+    pane.innerHTML=`
+      <div class="mc-group-code"><img alt="${tr('用 QQ 扫码加入反馈群','Scan in QQ to join the feedback group')}"></div>
+      <button class="mc-group-number" title="${copy}" aria-label="${copy} ${groupNumber}">
+        <span role="status">${number}</span><strong>${groupNumber}</strong>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15.5 5A2.5 2.5 0 0 0 13 2.5H5A2.5 2.5 0 0 0 2.5 5v8A2.5 2.5 0 0 0 5 15.5"/></svg>
+      </button>
+      <p>${tr('用 QQ 扫码加群，及时收到新版本通知。<br>欢迎反馈 Bug、建议新功能，<br>和我们一起把 Infinity Music 做得更好。','Scan in QQ for release announcements.<br>Report bugs and suggest new features<br>to help make Infinity Music better.')}</p>
+      <footer><label><input type="checkbox">${tr('登录时不再显示','Don’t show at sign-in')}</label>
+        ${close?'<button class="mc-action">'+tr('知道了','Got it')+'</button>':''}
+      </footer>`;
+    const code=$('img',pane),hidden=$('input',pane),button=$('.mc-group-number',pane);
+    code.onerror=()=>{
+      const message=document.createElement('span');
+      message.textContent=tr('请在 QQ 中搜索下方群号','Search for the group ID in QQ');
+      code.replaceWith(message);
+    };
+    code.src='qq-group.jpg';
+    hidden.checked=localStorage.hideFeedbackGroup==='1';
+    hidden.onchange=()=>localStorage.hideFeedbackGroup=hidden.checked?'1':'0';
+    button.onclick=async()=>{
+      const label=$('span',button);
+      try{
+        await navigator.clipboard.writeText(groupNumber);
+        label.textContent=tr('已复制','Copied');
+      }catch{
+        label.textContent=tr('请手动复制','Copy manually');
+        const range=document.createRange(),selection=getSelection();
+        const digits=$('strong',button);digits.style.userSelect='text';
+        range.selectNodeContents(digits);selection.removeAllRanges();selection.addRange(range);
+      }
+    };
+    if(close)$('footer button',pane).onclick=close;
+  }
+  function feedback(){
+    if(localStorage.hideFeedbackGroup==='1'||$('dialog[open]')||$('#shd.on'))return;
+    const {d,close}=modal('feedback',tr('Infinity Music 反馈群','Infinity Music on QQ'),`
+      <button class="mc-away" aria-label="${tr('关闭','Close')}">${ic('x',16,2.4)}</button>
+      <div class="mc-group"></div>`);
+    $('.mc-away',d).onclick=close;
+    groupContent($('.mc-group',d),close);
+    $('footer button',d).focus({preventScroll:true});
+  }
   function settings(){
     if($('dialog[open]'))return;
     const audio=tr('播放音质','Audio Quality'),ttl=tr('列表缓存时间','List Cache Duration');
@@ -183,11 +339,16 @@ const musicControls=(()=>{
     <div class="mc-row"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"><path d="M12 3v9m-5.6-6.1a8.5 8.5 0 1 0 11.2 0"/></svg>
       <span id="startup-label">${tr('开机自启','Launch at Login')}<small role="status"></small></span>${toggle('startup')}</div>
     <button class="mc-row mc-open"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 8a8.5 8.5 0 1 0 .4 7M20 3v5h-5M12 16V8m-3 3 3-3 3 3"/></svg>
-      <span>${tr('软件更新','Software Update')}</span><small></small>${ic('chev',14,2.3)}</button></div>
-    <button class="mc-back" hidden>${ic('chevl',15,2.2)}${tr('设置','Settings')}</button><div class="mc-pane mc-update" hidden></div>`);
+      <span>${tr('软件更新','Software Update')}</span><small></small>${ic('chev',14,2.3)}</button>
+    <button class="mc-row mc-community"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5-4 8.5-9 8.5a10 10 0 0 1-4.1-.9L3 21l1.4-4.8A8.2 8.2 0 0 1 3 11.5Z"/><path d="M8 11.6h.2m3.7 0h.2m3.7 0h.2" stroke-width="2.3"/></svg>
+      <span>${groupTitle()}</span><small>${groupNumber}</small>${ic('chev',14,2.3)}</button>
+    <button class="mc-row mc-tip"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 20.5C9.5 18.6 2.5 14 2.5 8.9A5.25 5.25 0 0 1 12 5.8a5.25 5.25 0 0 1 9.5 3.1c0 5.1-7 9.7-9.5 11.6Z"/></svg>
+      <span>${tr('赞赏作者','Support the Developer')}</span><small>${tr('微信支付','WeChat Pay')}</small>${ic('chev',14,2.3)}</button></div>
+    <button class="mc-back" hidden>${ic('chevl',15,2.2)}${tr('设置','Settings')}</button>
+    <div class="mc-pane mc-update" hidden></div><div class="mc-pane mc-group" hidden></div><div class="mc-pane mc-qr" hidden></div>`);
     bindSettings(d,close);
     $('.mc-done',d).onclick=close;
-    useSegment(d,'#mc-audio',i=>localStorage.audioQuality=QUALITY[i]);
+    useSegment(d,'#mc-audio',i=>{localStorage.audioQuality=QUALITY[i];prepareNext()});
     useSegment(d,'#mc-time',i=>{
       cacheMinutes=CACHE_TIMES[i];localStorage.cacheMinutes=cacheMinutes;
       if(!cacheMinutes)CACHE.clear();
@@ -375,12 +536,37 @@ const musicControls=(()=>{
     const open=$('.mc-open',d),pane=$('.mc-update',d),general=$('.mc-general',d),header=$('h3',d);
     const load=()=>W.update('state').then(update).catch(()=>{$('small',open).textContent=tr('暂时不可用','Unavailable')});
     load();
-    const back=()=>{
-      $('.mc-back',d).hidden=true;pane.hidden=true;general.hidden=false;header.textContent=tr('设置','Settings');
-      open.focus({preventScroll:true});d.scrollTop=0;
+    const tip=$('.mc-tip',d),qr=$('.mc-qr',d),back=$('.mc-back',d);
+    const community=$('.mc-community',d),group=$('.mc-group',d);
+    function showPane(target,button){
+      d.style.minHeight='min(88vh,'+d.clientHeight+'px)';
+      back.hidden=false;target.hidden=false;general.hidden=true;
+      header.textContent=$('span',button).textContent;
+      d.scrollTop=0;back.focus({preventScroll:true});
+    }
+    back.onclick=()=>{
+      const trigger=!group.hidden?community:qr.hidden?open:tip;
+      back.hidden=true;pane.hidden=true;qr.hidden=true;qr.replaceChildren();
+      group.hidden=true;group.replaceChildren();
+      general.hidden=false;header.textContent=tr('设置','Settings');
+      d.style.minHeight='';d.scrollTop=0;trigger.focus({preventScroll:true});
+    };
+    community.onclick=()=>{
+      groupContent(group);
+      showPane(group,community);
+    };
+    tip.onclick=()=>{
+      qr.innerHTML=`<img width="828" height="1124" alt="${tr('作者的微信收款码','Developer’s WeChat Pay code')}">
+        <p>${tr('用微信扫一扫，感谢你的支持！','Scan with WeChat. Thank you for your support!')}</p>`;
+      const code=$('img',qr);
+      code.onerror=()=>{
+        if(!code.isConnected)return;
+        code.remove();$('p',qr).textContent=tr('收款码加载失败，请重新打开。','Could not load the code. Please try again.');
+      };
+      code.src='wechat-pay.jpg';
+      showPane(qr,tip);
     };
     open.onclick=()=>{
-      d.style.minHeight=Math.min(d.clientHeight,innerHeight*.88)+'px';$('.mc-back',d).hidden=false;pane.hidden=false;general.hidden=true;header.textContent=tr('软件更新','Software Update');
       if(!pane.childElementCount){
         const row=(id,text)=>`<div class="mc-row"><span id="${id}-label">${text}</span>${toggle(id)}</div>`;
         pane.innerHTML=`
@@ -390,7 +576,6 @@ const musicControls=(()=>{
         <label class="mc-row"><span>${tr('更新来源','Update Source')}</span><select></select></label>
         <div class="mc-row"><span>${tr('上次检查','Last Checked')}</span><small class="mc-date"></small></div>
         <div class="mc-check"><small style="margin-right:auto" role="status"></small><button hidden class="mc-refresh" aria-label="${tr('重新检查','Check Again')}" title="${tr('重新检查','Check Again')}">${$('.mc-open svg',d).outerHTML}</button><button class="mc-action primary"></button></div>`;
-        $('.mc-back',d).onclick=back;
         const save=async(key,value)=>{
           try{update(await W.update('set',{key,value}))}
           catch{if(lastState)update(lastState);$('.mc-check small',pane).textContent=tr('设置保存失败，请重试','Could not save settings')}
@@ -405,11 +590,10 @@ const musicControls=(()=>{
           else W.update('check').catch(()=>{$('.mc-check small',pane).textContent=tr('暂时无法检查更新，请稍后重试。','Unable to check for updates. Try again later.')});
         };
       }
-      d.scrollTop=0;
+      showPane(pane,open);
       if(lastState)update(lastState);else load();
-      $('.mc-back',d).focus({preventScroll:true});
     };
-    d.oncancel=e=>{e.preventDefault();if(pane.hidden)close();else back()};
+    d.oncancel=e=>{e.preventDefault();if(general.hidden)back.click();else close()};
   }
   function update(s){
     const progressOnly=s.phase==='downloading'&&lastState?.phase==='downloading'&&
@@ -524,6 +708,6 @@ const musicControls=(()=>{
       $('.mc-eta',body).textContent=s.speed>0&&seconds>0&&seconds<86400&&s.bytes>2*s.speed?tr('约剩 ','About ')+fmt(seconds)+tr('',' left'):'';
     }
   }
-  return {settings,edit,update,showUpdate};
+  return {settings,invite,feedback,edit,update,showUpdate};
 })();
 

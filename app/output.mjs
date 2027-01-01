@@ -135,7 +135,7 @@ export function outputs(panel,song,signal,focus){
   const result=view={render,track,select,busy,message};
   track(song);volume();busy(switching);
   message(tr('正在查找音频设备…','Finding audio devices…'));
-  A.addEventListener('volumechange',volume,{signal});
+  mediaEvents.addEventListener('volumechange',volume,{signal});
   hardware()?.addEventListener('devicechange',refresh,{signal});
   signal.addEventListener('abort',()=>{
     if(view===result){view=null;revision++}

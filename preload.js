@@ -15,5 +15,7 @@ contextBridge.exposeInMainWorld('winapi', {
   finishQuit: state => ipcRenderer.invoke('finish-quit', state),
   dlToggle: () => ipcRenderer.send('dl:toggle'),
   dlData: (d) => ipcRenderer.send('dl:data', d),
+  dlPlayback: (playing,lang) => ipcRenderer.send('dl:playback', playing, lang),
+  onDlControl: cb => ipcRenderer.on('dl:control', (_, action) => cb(action)),
   onDlState: (cb) => ipcRenderer.on('dl:state', (e, v) => cb(v))
 });
